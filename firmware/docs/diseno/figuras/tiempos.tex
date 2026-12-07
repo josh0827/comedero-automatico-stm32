@@ -1,0 +1,29 @@
+% Figura 'tiempos' (TikZ). Se incluye con \input; necesita los colores del preambulo.
+\begin{tikzpicture}[x=1mm,y=1mm,
+  sen/.style={cvnavy,line width=0.75pt,line join=round},
+  guia/.style={cvamber,line width=0.35pt,densely dashed},
+  rot/.style={anchor=east,align=right,font=\fontsize{6.5pt}{7pt}\selectfont\bfseries\color{cvnavy}},
+  nota/.style={font=\fontsize{5.8pt}{6.8pt}\selectfont\color{softgray},align=center},
+  cota/.style={{Stealth[length=1.1mm,width=1mm]}-{Stealth[length=1.1mm,width=1mm]},line width=0.35pt}]
+  % STEP: el pulso al final de cada periodo, periodos cada vez mas cortos
+  \node[rot] at (11,30.2) {STEP\\[-0.5pt]{\fontsize{5.5pt}{6pt}\selectfont\mdseries\color{softgray}TIM2 CH3}};
+  \draw[sen] (12,28) -- (27.6,28) -- (27.6,32) -- (29,32) -- (29,28) -- (42.1,28) -- (42.1,32) -- (43.5,32) -- (43.5,28)
+    -- (54.6,28) -- (54.6,32) -- (56,32) -- (56,28) -- (65.6,28) -- (65.6,32) -- (67,32) -- (67,28)
+    -- (76.1,28) -- (76.1,32) -- (77.5,32) -- (77.5,28);
+  \foreach \x in {29,43.5,56,67,77.5} \draw[guia] (\x,26.8) -- (\x,33.2);
+  \node[nota,anchor=north] at (45,26.4) {cada pulso acaba en el desborde; la IRQ acorta el periodo siguiente};
+  % TRIG
+  \node[rot] at (11,15.6) {TRIG\\[-0.5pt]{\fontsize{5.5pt}{6pt}\selectfont\mdseries\color{softgray}TIM3 CH2}};
+  \draw[sen] (12,14) -- (12,17.2) -- (13.2,17.2) -- (13.2,14) -- (72,14) -- (72,17.2) -- (73.2,17.2) -- (73.2,14) -- (77.5,14);
+  \node[nota,anchor=west] at (13.5,17.9) {10\,\textmu s};
+  \draw[cota,softgray] (12,21) -- node[nota,fill=white,inner sep=0.6pt]{60\,ms entre disparos} (72,21);
+  % ECHO
+  \node[rot] at (11,4.2) {ECHO\\[-0.5pt]{\fontsize{5.5pt}{6pt}\selectfont\mdseries\color{softgray}TIM3 CH1}};
+  \draw[sen] (12,2) -- (17,2) -- (17,6.4) -- (41,6.4) -- (41,2) -- (77.5,2);
+  \draw[cvamber,line width=0.5pt,-{Stealth[length=1.2mm,width=1mm]}] (17,10) -- (17,7.1);
+  \draw[cvamber,line width=0.5pt,-{Stealth[length=1.2mm,width=1mm]}] (41,10) -- (41,7.1);
+  \node[nota,anchor=south] at (17,9.8) {captura};
+  \node[nota,anchor=south] at (41,9.8) {captura};
+  \draw[cota,cvkw] (17.4,4.2) -- node[fill=white,inner sep=0.5pt,font=\fontsize{6pt}{6pt}\selectfont\itshape\color{cvkw}]{t} (40.6,4.2);
+  \node[nota,anchor=west,align=left] at (43,4.2) {\textit{d} = \textit{t} $\times$ 0,1715\,mm/\textmu s};
+\end{tikzpicture}

@@ -1,0 +1,316 @@
+% ============================================================
+%  ANEXO DE CONEXIONES del caso de proyecto (pagina 3).
+%  Esquema, conectores pin a pin y tabla, con un numero por cable que se
+%  repite en las tres vistas. Necesita los colores del preambulo del caso.
+% ============================================================
+\definecolor{cmotor}{RGB}{47,94,142}
+\definecolor{cultra}{RGB}{38,128,166}
+\definecolor{ci2c}{RGB}{94,84,160}
+
+\newcommand{\cable}[2]{\tikz[baseline=-0.62ex]\node[circle,fill=#1,text=white,inner sep=0pt,minimum size=3.5mm,font=\fontsize{5.8pt}{5.8pt}\selectfont\bfseries]{#2};}
+\newcommand{\muestra}[1]{\tikz[baseline=-0.55ex]\draw[#1,line width=1.4pt,line cap=round] (0,0) -- (4.2mm,0);}
+
+\cabecerainterior
+\seccion{Anexo: conexiones, pin a pin}
+{\cuerpo NUCLEO-L476RG con el Multi Function Shield encima y el A4988 en una protoboard. Cada cable lleva un n\'umero: el mismo en el esquema, los conectores y la tabla. Pines comprobados en la placa.\par}
+\vspace{2pt}
+
+% ---------------- 1. Esquema ----------------
+\begin{center}
+\scalebox{0.93}{%
+\begin{tikzpicture}[x=1mm,y=1mm,
+  cuerpo/.style={draw=#1,line width=0.7pt,fill=white,rounded corners=1.4pt},
+  pest/.style={fill=#1,rounded corners=1.4pt},
+  tit/.style={font=\fontsize{7.2pt}{8pt}\selectfont\bfseries\color{white}},
+  cab/.style={line width=1.05pt,rounded corners=0.9mm,line cap=round},
+  bob/.style={line width=0.85pt,color=bobina,rounded corners=0.6mm},
+  p33/.style={line width=0.9pt,color=v33},
+  p5/.style={line width=0.9pt,color=v5},
+  p12/.style={line width=1.25pt,color=v12,rounded corners=0.9mm},
+  gnd/.style={line width=0.9pt,color=tierra},
+  pad/.style={circle,draw=#1,fill=white,line width=0.65pt,inner sep=0pt,minimum size=1.7mm},
+  padn/.style={circle,fill=#1,inner sep=0pt,minimum size=1.7mm},
+  num/.style={circle,fill=#1,draw=white,line width=0.8pt,text=white,inner sep=0pt,minimum size=3.7mm,font=\fontsize{5.8pt}{5.8pt}\selectfont\bfseries},
+  pinl/.style={anchor=west,font=\fontsize{5.9pt}{6.5pt}\selectfont\color{maintext}},
+  pinr/.style={anchor=east,font=\fontsize{5.9pt}{6.5pt}\selectfont\color{maintext}},
+  sub/.style={font=\fontsize{5.8pt}{6.9pt}\selectfont\color{softgray},align=center},
+  etq/.style={font=\fontsize{5.7pt}{6.5pt}\selectfont,inner sep=0.6pt},
+  gris/.style={font=\fontsize{5.6pt}{6.4pt}\selectfont\color{softgray},inner sep=0.6pt},
+  tag/.style={rounded corners=0.7mm,inner xsep=1.1mm,inner ysep=0.65mm,text=white,font=\fontsize{5.8pt}{5.8pt}\selectfont\bfseries},
+  t33/.style={tag,fill=v33}, t5/.style={tag,fill=v5},
+  punto/.style={circle,fill,inner sep=0pt,minimum size=1.3mm},
+  tierra/.pic={\draw[tierra,line width=0.7pt] (0,0) -- (0,-1.1) (-1.7,-1.1) -- (1.7,-1.1) (-1.05,-1.75) -- (1.05,-1.75) (-0.4,-2.4) -- (0.4,-2.4);}]
+
+  % ===== Fuente de 12 V =====
+  \draw[cuerpo=v12] (0,110) rectangle (16,121);
+  \node[font=\fontsize{6.6pt}{7.6pt}\selectfont\bfseries\color{v12},align=center] at (8,117.2) {Fuente\\12 V};
+  \node[gris] at (8,112.4) {l\'imite 0,5 A};
+  \node[gris,anchor=west] at (16.4,119.4) {+};
+  \node[gris,anchor=west] at (16.4,112.4) {$-$};
+  \draw[p12] (16,118) -- (21,118) -- (21,103) -- (27,103);
+  \draw[gnd] (16,111.6) -- (19,111.6);
+  \pic at (19,111.6) {tierra};
+  \node[num=v12] at (21,109.2) {11};
+  % condensador en VMOT
+  \node[punto,v12] at (21,103) {};
+  \draw[p12] (21,103) -- (21,100.5);
+  \draw[tierra,line width=0.9pt] (19.3,100.5) -- (22.7,100.5);
+  \draw[tierra,line width=0.9pt] (19.3,98.9) .. controls (21,99.65) .. (22.7,98.9);
+  \node[gris] at (23.6,101.6) {+};
+  \draw[gnd] (21,99.35) -- (21,96);
+  \node[gris,anchor=east,align=right] at (18.9,100.6) {3300\,\textmu F\\25\,V};
+
+  % ===== A4988 =====
+  \draw[cuerpo=cmotor] (27,49) rectangle (47,108);
+  \draw[pest=cmotor] (27,108) rectangle (47,113.2);
+  \node[tit] at (37,110.6) {A4988};
+  \node[gris] at (37,46.6) {en la protoboard};
+  \foreach \y/\l/\r in {103/VMOT/ENABLE,96/GND/MS1,89/2B/MS2,82/2A/MS3,75/1A/RESET,68/1B/SLEEP,61/VDD/STEP,54/GND/DIR} {
+    \node[pinl] at (27.8,\y) {\l};
+    \node[pinr] at (46.2,\y) {\r};
+  }
+  % potencia y tierras del lado izquierdo
+  \draw[gnd] (27,96) -- (21,96);
+  \node[punto,tierra] at (21,96) {};
+  \pic at (21,96) {tierra};
+  \draw[p33] (27,61) -- (22.5,61);
+  \node[t33,anchor=east] at (22.5,61) {3,3\,V};
+  \draw[gnd] (27,54) -- (22,54);
+  \pic at (22,54) {tierra};
+  \foreach \y in {103,96,61,54} \node[pad=cvnavy] at (27,\y) {};
+
+  % ===== NEMA 17 =====
+  \draw[cuerpo=cmotor] (3,64.5) rectangle (17,93.5);
+  \draw[pest=cmotor] (3,93.5) rectangle (17,98.2);
+  \node[tit] at (10,95.85) {NEMA 17};
+  \draw[bob] (17,89) -- (11.5,89) -- (11.5,87.8);
+  \draw[bob,decorate,decoration={coil,aspect=0.45,segment length=1.15mm,amplitude=1.05mm}] (11.5,87.8) -- (11.5,83.2);
+  \draw[bob] (11.5,83.2) -- (11.5,82) -- (17,82);
+  \draw[bob] (17,75) -- (11.5,75) -- (11.5,73.8);
+  \draw[bob,decorate,decoration={coil,aspect=0.45,segment length=1.15mm,amplitude=1.05mm}] (11.5,73.8) -- (11.5,69.2);
+  \draw[bob] (11.5,69.2) -- (11.5,68) -- (17,68);
+  \node[sub] at (6.4,85.5) {B};
+  \node[sub] at (6.4,71.5) {A};
+  \foreach \y in {89,82,75,68} {\draw[bob] (17,\y) -- (27,\y); \node[pad=bobina] at (27,\y) {}; \node[pad=bobina] at (17,\y) {};}
+
+  % lado logico del A4988
+  \draw[p33] (47,96) -- (51,96) -- (51,82) -- (47,82);
+  \draw[p33] (47,89) -- (54,89);
+  \node[punto,v33] at (51,89) {};
+  \node[t33,anchor=west] at (54,89) {3,3\,V};
+  \node[gris,anchor=north west] at (53.6,86.6) {1/16 de paso};
+  \draw[p33] (47,75) -- (51,75) -- (51,68) -- (47,68);
+  \draw[p33] (51,71.5) -- (54,71.5);
+  \node[punto,v33] at (51,71.5) {};
+  \node[t33,anchor=west] at (54,71.5) {3,3\,V};
+  \node[gris,anchor=north west] at (53.6,69.1) {puente};
+  \foreach \y in {96,89,82,75,68} \node[pad=v33] at (47,\y) {};
+  % senales del motor
+  \foreach \y/\n/\e in {103/3/{EN, activo en bajo},61/1/{STEP $\cdot$ TIM2 CH3},54/2/{DIR}} {
+    \draw[cab,cmotor] (47,\y) -- (72,\y);
+    \node[pad=cmotor] at (47,\y) {};
+    \node[padn=cmotor] at (72,\y) {};
+    \node[etq,anchor=south,text=cmotor] at (56.6,\y+0.4) {\e};
+    \node[num=cmotor] at (67.6,\y) {\n};
+  }
+
+  % ===== NUCLEO-L476RG =====
+  \draw[cuerpo=cvnavy,line width=0.9pt] (72,12) rectangle (124,113);
+  \draw[pest=cvnavy] (72,113) rectangle (124,119);
+  \node[tit] at (98,116) {NUCLEO-L476RG};
+  \node[sub] at (98,109.6) {STM32L476RG $\cdot$ Cortex-M4 $\cdot$ 80 MHz};
+  \node[pinl] at (73,103) {\textbf{PC8} \textcolor{softgray}{CN10-2}};
+  \node[pinl] at (73,61) {\textbf{PB10} \textcolor{softgray}{CN10-25}};
+  \node[pinl] at (73,54) {\textbf{PC0} \textcolor{softgray}{CN7-38}};
+  \node[pinr] at (123,103) {\textcolor{softgray}{CN10-19} \textbf{PC7}};
+  \node[pinr] at (123,96) {\textcolor{softgray}{CN10-27} \textbf{PB4}};
+  \node[pinr] at (123,40) {\textcolor{softgray}{CN10-3} \textbf{PB8}};
+  \node[pinr] at (123,33) {\textcolor{softgray}{CN10-5} \textbf{PB9}};
+  \draw[fill=stripbg,draw=stripbg,rounded corners=1.2pt] (76,65) rectangle (120,92);
+  \node[font=\fontsize{6.2pt}{7.2pt}\selectfont\bfseries\color{cvnavy}] at (98,88.6) {Multi Function Shield (encima)};
+  \node[font=\fontsize{5.8pt}{7.3pt}\selectfont\color{maintext},align=center,anchor=north] at (98,86.2)
+    {Botones: S1 PA1 $\cdot$ S2 PA4 $\cdot$ S3 PB0\\
+     LED: D1 PA5 $\cdot$ D2 PA6 $\cdot$ D3 PA7 $\cdot$ D4 PB6\\
+     Zumbador: PB3\\
+     7 segmentos (74HC595): PB5, PA8, PA9\\
+     \textcolor{softgray}{PA6 es tambi\'en el pin de instrumentaci\'on}};
+  \node[font=\fontsize{5.8pt}{7.3pt}\selectfont\color{softgray},align=center] at (98,46.5)
+    {USART2 (PA2, PA3) sale por el ST-LINK:\\registro a 115\,200 baudios};
+  % alimentacion y USB por abajo
+  \node[pinl,anchor=south,align=center] at (80,13) {\textbf{3V3}\\[-0.6pt]\textcolor{softgray}{CN7-16}};
+  \node[pinl,anchor=south,align=center] at (91,13) {\textbf{5V}\\[-0.6pt]\textcolor{softgray}{CN7-18}};
+  \node[pinl,anchor=south,align=center] at (102,13) {\textbf{GND}\\[-0.6pt]\textcolor{softgray}{CN7-20}};
+  \node[pinl,anchor=south,align=center] at (115,13) {\textbf{USB}\\[-0.6pt]\textcolor{softgray}{ST-LINK}};
+  \draw[p33] (80,12) -- (80,8.6);
+  \node[t33,anchor=north] at (80,8.6) {3,3\,V};
+  \node[num=v33] at (76.6,10.2) {8};
+  \draw[p5] (91,12) -- (91,8.6);
+  \node[t5,anchor=north] at (91,8.6) {5\,V};
+  \node[num=v5] at (87.6,10.2) {9};
+  \draw[gnd] (102,12) -- (102,9.4);
+  \pic at (102,9.4) {tierra};
+  \node[num=tierra] at (98.6,10.2) {10};
+  \foreach \x/\c in {80/v33,91/v5,102/tierra} \node[padn=\c] at (\x,12) {};
+  \draw[cvnavy,line width=0.8pt,-{Stealth[length=1.6mm,width=1.4mm]}] (115,12) -- (115,7.6);
+  \node[gris,anchor=north west,align=left] at (112.6,6.6) {al PC: grabar, depurar por SWD\\y leer el registro};
+
+  % ===== HC-SR04 =====
+  \draw[cuerpo=cultra] (142,85) rectangle (176,113);
+  \draw[pest=cultra] (142,113) rectangle (176,119);
+  \node[tit] at (159,116) {HC-SR04};
+  \node[sub] at (162.5,102) {en la tapa\\de la tolva};
+  \foreach \y/\l in {110/VCC,103/Trig,96/Echo,89/Gnd} \node[pinl] at (142.8,\y) {\l};
+  \draw[cab,cultra] (124,103) -- (142,103);
+  \node[etq,anchor=south,text=cultra] at (130.4,103.4) {TRIG};
+  \node[num=cultra] at (138.4,103) {4};
+  \draw[cab,cultra] (124,96) -- (131.5,96);
+  \draw[cab,cultra] (137.5,96) -- (142,96);
+  \draw[cultra,line width=0.7pt,fill=white] (131.5,94.9) rectangle (137.5,97.1);
+  \node[gris,anchor=south] at (134.5,97.3) {1\,k$\Omega$};
+  \node[punto,cultra] at (128.5,96) {};
+  \draw[cab,cultra] (128.5,96) -- (128.5,93.6);
+  \draw[cultra,line width=0.7pt,fill=white] (127.4,87.6) rectangle (129.6,93.6);
+  \node[gris,anchor=west] at (129.9,90.6) {1\,k$\Omega$};
+  \draw[gnd] (128.5,87.6) -- (128.5,86.4);
+  \pic at (128.5,86.4) {tierra};
+  \node[num=cultra] at (139.8,96) {5};
+  \node[etq,anchor=north west,align=left,text=cultra] at (124.6,83) {ECHO $\cdot$ TIM3 CH1, captura\\divisor: 5\,V a 2,5\,V};
+  \draw[p5] (142,110) -- (138.5,110);
+  \node[t5,anchor=east] at (138.5,110) {5\,V};
+  \draw[gnd] (142,89) -- (138.5,89);
+  \pic at (138.5,89) {tierra};
+  \foreach \y/\c in {110/v5,103/cultra,96/cultra,89/tierra} \node[pad=\c] at (142,\y) {};
+  \foreach \y in {103,96} \node[padn=cultra] at (124,\y) {};
+
+  % ===== OLED =====
+  \draw[cuerpo=ci2c] (142,28) rectangle (176,59);
+  \draw[pest=ci2c] (142,59) rectangle (176,65);
+  \node[tit] at (159,62) {OLED SSD1306};
+  \node[sub] at (162.5,46.6) {0,96''\\I2C en 0x3C\\pull-up en el m\'odulo};
+  \foreach \y/\l in {54/GND,47/VCC,40/SCL,33/SDA} \node[pinl] at (142.8,\y) {\l};
+  \draw[cab,ci2c] (124,40) -- (142,40);
+  \draw[cab,ci2c] (124,33) -- (142,33);
+  \node[etq,anchor=south,text=ci2c] at (129.6,40.4) {I2C1};
+  \node[num=ci2c] at (138.4,40) {6};
+  \node[num=ci2c] at (138.4,33) {7};
+  \draw[p33] (142,47) -- (138.5,47);
+  \node[t33,anchor=east] at (138.5,47) {3,3\,V};
+  \draw[gnd] (142,54) -- (138.5,54);
+  \pic at (138.5,54) {tierra};
+  \foreach \y/\c in {54/tierra,47/v33,40/ci2c,33/ci2c} \node[pad=\c] at (142,\y) {};
+  \foreach \y in {40,33} \node[padn=ci2c] at (124,\y) {};
+
+  % ===== Leyenda =====
+  \draw[cab,cmotor] (2,-4) -- (9,-4);
+  \node[gris,anchor=west] at (10,-4) {motor};
+  \draw[cab,cultra] (22,-4) -- (29,-4);
+  \node[gris,anchor=west] at (30,-4) {ultrasonido};
+  \draw[cab,ci2c] (47,-4) -- (54,-4);
+  \node[gris,anchor=west] at (55,-4) {I2C};
+  \draw[bob] (64,-4) -- (71,-4);
+  \node[gris,anchor=west] at (72,-4) {bobinas};
+  \node[t33,anchor=west] at (86,-4) {3,3\,V};
+  \node[t5,anchor=west] at (97,-4) {5\,V};
+  \node[tag,fill=v12,anchor=west] at (106,-4) {12\,V};
+  \node[gris,anchor=west] at (116,-4) {mismo nombre = mismo nodo};
+  \pic at (151,-2.6) {tierra};
+  \node[gris,anchor=west] at (153.5,-4) {tierra com\'un};
+  \node[num=cvnavy] at (172,-4) {n};
+  \node[gris,anchor=west] at (174.3,-4) {cable};
+\end{tikzpicture}}
+\end{center}
+
+% ---------------- 2. Conectores pin a pin ----------------
+\vspace{2pt}
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm,
+  pin/.style={circle,draw=softgray!70,fill=white,line width=0.4pt,inner sep=0pt,minimum size=1.9mm},
+  pinuno/.style={rectangle,draw=softgray!70,fill=white,line width=0.4pt,inner sep=0pt,minimum size=1.9mm},
+  usado/.style={circle,fill=#1,draw=#1,inner sep=0pt,minimum size=2.1mm},
+  num/.style={circle,fill=#1,draw=white,line width=0.7pt,text=white,inner sep=0pt,minimum size=3.5mm,font=\fontsize{5.6pt}{5.6pt}\selectfont\bfseries},
+  nro/.style={font=\fontsize{4.6pt}{4.6pt}\selectfont\color{softgray}},
+  cn/.style={font=\fontsize{7.4pt}{8pt}\selectfont\bfseries\color{cvnavy},anchor=east,align=right},
+  lead/.style={line width=0.6pt,color=#1}]
+  % --- CN7 ---
+  \fill[stripbg,rounded corners=1mm] (5.6,-1.6) rectangle (62.4,4.6);
+  \node[cn] at (4,1.5) {CN7\\[-1pt]{\fontsize{5.6pt}{6pt}\selectfont\mdseries\color{softgray}lado izquierdo}};
+  \foreach \c in {0,...,18} {
+    \pgfmathtruncatemacro{\impar}{2*\c+1}
+    \pgfmathtruncatemacro{\npar}{2*\c+2}
+    \node[pin] at (8+3*\c,3) {};
+    \node[pin] at (8+3*\c,0) {};
+    \node[nro] at (8+3*\c,5.7) {\impar};
+    \node[nro] at (8+3*\c,-2.7) {\npar};
+  }
+  \node[pinuno] at (8,3) {};
+  % usados (fila par, numeros abajo; escalonados donde hay pines vecinos)
+  \foreach \x/\c/\n/\y in {29/v33/8/-7.5,32/v5/9/-12,35/tierra/10/-7.5,62/cmotor/2/-7.5} {
+    \node[usado=\c] at (\x,0) {};
+    \draw[lead=\c] (\x,-3.8) -- (\x,\y+1.75);
+    \node[num=\c] at (\x,\y) {\n};
+  }
+  % --- CN10 ---
+  \fill[stripbg,rounded corners=1mm] (97.6,-1.6) rectangle (154.4,4.6);
+  \node[cn] at (96,1.5) {CN10\\[-1pt]{\fontsize{5.6pt}{6pt}\selectfont\mdseries\color{softgray}lado derecho}};
+  \foreach \c in {0,...,18} {
+    \pgfmathtruncatemacro{\impar}{2*\c+1}
+    \pgfmathtruncatemacro{\npar}{2*\c+2}
+    \node[pin] at (100+3*\c,3) {};
+    \node[pin] at (100+3*\c,0) {};
+    \node[nro] at (100+3*\c,5.7) {\impar};
+    \node[nro] at (100+3*\c,-2.7) {\npar};
+  }
+  \node[pinuno] at (100,3) {};
+  % usados (fila impar, numeros arriba; escalonados donde hay pines vecinos)
+  \foreach \x/\c/\n/\y in {103/ci2c/6/10.5,106/ci2c/7/15,112/tierra/10/10.5,127/cultra/4/10.5,136/cmotor/1/10.5,139/cultra/5/15} {
+    \node[usado=\c] at (\x,3) {};
+    \draw[lead=\c] (\x,6.8) -- (\x,\y-1.75);
+    \node[num=\c] at (\x,\y) {\n};
+  }
+  % usado (fila par, abajo)
+  \node[usado=cmotor] at (100,0) {};
+  \draw[lead=cmotor] (100,-3.8) -- (100,-5.75);
+  \node[num=cmotor] at (100,-7.5) {3};
+  % rotulo a la derecha
+  \node[anchor=west,align=left,font=\fontsize{6.2pt}{7.6pt}\selectfont\color{softgray}] at (158,1.5)
+    {Pines impares arriba,\\pares abajo; el pin 1\\es el cuadrado.\\N\'umero = cable.};
+\end{tikzpicture}\par
+{\fontsize{7pt}{8.6pt}\selectfont\color{softgray}D\'onde se pincha cada cable: conectores morpho de la Nucleo, numerados como en el manual UM1724 de ST.}
+\end{center}
+
+% ---------------- 3. Tabla ----------------
+\vspace{2pt}
+{\fontsize{7.1pt}{8.8pt}\selectfont\color{maintext}%
+\renewcommand{\arraystretch}{1.08}%
+\setlength{\tabcolsep}{4pt}%
+\begin{tabularx}{\linewidth}{@{}c l l l l X X@{}}
+\rowcolor{cvnavy}\textcolor{white}{\textbf{N.\textsuperscript{o}}} & \textcolor{white}{\textbf{Se\~nal}} & \textcolor{white}{\textbf{Pin}} & \textcolor{white}{\textbf{Conector}} & \textcolor{white}{\textbf{Arduino}} & \textcolor{white}{\textbf{En el micro}} & \textcolor{white}{\textbf{Va a}}\\
+\cable{cmotor}{1} & \muestra{cmotor} STEP & PB10 & CN10-25 & D6 & TIM2 CH3, PWM modo 2 & A4988 STEP\\
+\rowcolor{stripbg}\cable{cmotor}{2} & \muestra{cmotor} DIR & PC0 & CN7-38 & A5 & GPIO de salida & A4988 DIR\\
+\cable{cmotor}{3} & \muestra{cmotor} EN & PC8 & CN10-2 & & GPIO de salida, activo en bajo & A4988 ENABLE\\
+\rowcolor{stripbg}\cable{cultra}{4} & \muestra{cultra} TRIG & PC7 & CN10-19 & D9 & TIM3 CH2: 10\,\textmu s cada 60\,ms & HC-SR04 Trig\\
+\cable{cultra}{5} & \muestra{cultra} ECHO & PB4 & CN10-27 & D5 & TIM3 CH1: captura de los dos flancos & HC-SR04 Echo, por divisor 1\,k$\Omega$ / 1\,k$\Omega$\\
+\rowcolor{stripbg}\cable{ci2c}{6} & \muestra{ci2c} SCL & PB8 & CN10-3 & D15 & I2C1 a 400\,kHz & OLED SCL\\
+\cable{ci2c}{7} & \muestra{ci2c} SDA & PB9 & CN10-5 & D14 & I2C1 & OLED SDA\\
+\rowcolor{stripbg}\cable{v33}{8} & \muestra{v33} 3,3\,V & 3V3 & CN7-16 & & alimentaci\'on & OLED, A4988 VDD, MS1 a MS3, RESET y SLEEP\\
+\cable{v5}{9} & \muestra{v5} 5\,V & 5V & CN7-18 & & alimentaci\'on & HC-SR04 VCC\\
+\rowcolor{stripbg}\cable{tierra}{10} & \muestra{tierra} GND & GND & CN7-20, CN10-9 & & tierra com\'un & todos los m\'odulos y la fuente\\
+\cable{v12}{11} & \muestra{v12} 12\,V & & fuente & & l\'imite 0,5\,A & A4988 VMOT, con 3300\,\textmu F / 25\,V\\
+\end{tabularx}}
+
+% ---------------- 4. Lecciones ----------------
+\vspace{4pt}
+\subtitulo{Lo que ense\~n\'o el montaje}
+{\fontsize{7.5pt}{9.3pt}\selectfont\color{maintext}%
+\begin{minipage}[t]{0.49\linewidth}
+\begin{itemize}[itemsep=1pt,topsep=0pt]
+  \item \textbf{RESET y SLEEP del A4988} unidos y al carril de 3,3\,V: a medio voltaje el traductor se reinicia y el motor zumba sin girar.
+  \item \textbf{VDD del A4988 a 3,3\,V antes de mandar pulsos}: sin \'el, el chip se alimenta por STEP, DIR y EN.
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}
+\begin{itemize}[itemsep=1pt,topsep=0pt]
+  \item \textbf{ECHO sale a 5\,V}: el divisor lo baja a 2,5\,V. \textbf{La OLED va a 3,3\,V}; sus pull-up de I2C vienen en el m\'odulo.
+  \item \textbf{Una sola tierra} para todo. Los Dupont flojos causaron casi todos los fallos: el SDA (7) se solt\'o tres veces.
+\end{itemize}
+\end{minipage}\par}

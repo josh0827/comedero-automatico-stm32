@@ -1,0 +1,140 @@
+% Generado por generar_anexos.py: fragmentos reales del codigo. No editar a mano.
+\fragmento{El superloop: todas las tareas, una vuelta tras otra}{src/main.c}{89}{133}{Es el coraz\'on del sistema. No hay sistema operativo: cada vuelta toma un \'unico instante y llama a la \texttt{Update} de cada m\'odulo, que avanza su m\'aquina de estados sin esperar.}
+\lstinputlisting[firstline=89,lastline=133,firstnumber=89,emph={BSP_Watchdog_Start,BSP_GetTick,BSP_Instr_High,BSP_Watchdog_Kick,PRUEBA_WATCHDOG}]{../../src/main.c}
+\begin{quemirar}
+\item[\linea{90}] el watchdog arranca despu\'es de inicializar: la inicializaci\'on no cuenta como vuelta.
+\item[\linea{94}] un solo \texttt{now} para toda la vuelta: todas las tareas ven el mismo instante.
+\item[\linea{96}] el pin D12 sube durante la vuelta: con el analizador se mide cu\'anto dura.
+\item[\linea{99}] primero los drivers avanzan sus m\'aquinas de estado; despu\'es, la aplicaci\'on.
+\item[\linea{116}] inyecci\'on de fallo: solo existe en el entorno \texttt{prueba\_watchdog}.
+\item[\linea{130}] si la vuelta termin\'o, el superloop est\'a vivo: se refresca el watchdog.
+\end{quemirar}
+
+\fragmento{Reloj a 80 MHz con el PLL}{src/bsp/bsp.c}{144}{180}{Todos los tiempos del sistema salen de aqu\'i. El micro arranca a 4 MHz y esta funci\'on lo lleva a 80 MHz sin cristal externo.}
+\lstinputlisting[firstline=144,lastline=180,firstnumber=144,emph={PWR_REGULATOR_VOLTAGE_SCALE1,RCC_PLLQ_DIV2,FLASH_LATENCY_4}]{../../src/bsp/bsp.c}
+\begin{quemirar}
+\item[\linea{153}] rango de tensi\'on 1: sin \'el, el n\'ucleo no pasa de 26 MHz.
+\item[\linea{165}] 4 MHz $\times$ 40 = 160 MHz en el VCO.
+\item[\linea{167}] Q no se usa, pero con 0 la HAL pisa R y el reloj queda en 20 MHz.
+\item[\linea{168}] 160 / 2 = 80 MHz para todo el sistema.
+\item[\linea{179}] a 80 MHz la flash necesita 4 ciclos de espera.
+\end{quemirar}
+
+\fragmento{Causa del reinicio y watchdog}{src/bsp/bsp.c}{27}{90}{Robustez: si el programa se cuelga, el IWDG reinicia el micro en 1 s, y el siguiente arranque sabe por qu\'e se reinici\'o.}
+\lstinputlisting[firstline=27,lastline=90,firstnumber=27,emph={RCC_CSR_IWDGRSTF,RCC_CSR_BORRSTF,__HAL_DBGMCU_FREEZE_IWDG,IWDG_PRESCALER_32}]{../../src/bsp/bsp.c}
+\begin{quemirar}
+\item[\linea{30}] copia las banderas de reset antes de borrarlas.
+\item[\linea{41}] el watchdog tiene la m\'axima prioridad al decidir la causa.
+\item[\linea{45}] encendido antes que pin: un arranque en fr\'io tambi\'en marca PINRSTF.
+\item[\linea{74}] congelado mientras el depurador detiene el n\'ucleo.
+\item[\linea{76}] 32 kHz / 32 = 1 kHz: una cuenta por milisegundo.
+\item[\linea{80}] se refresca aunque la espera de la HAL venza: el IWDG ya est\'a contando.
+\end{quemirar}
+
+\fragmento{TIM2 configurado para generar los pasos}{src/drv/drv\_stepper.c}{57}{76}{El hardware genera los pulsos de STEP: la CPU no hace nada por cada pulso salvo una interrupci\'on corta.}
+\lstinputlisting[firstline=57,lastline=76,firstnumber=57,emph={TIM_OCMODE_PWM2,TIM_AUTORELOAD_PRELOAD_ENABLE,TIM_CR1_URS}]{../../src/drv/drv_stepper.c}
+\begin{quemirar}
+\item[\linea{59}] PSC = 80 MHz / 1 MHz $-$ 1 = 79: una cuenta por microsegundo, calculado con la frecuencia real.
+\item[\linea{63}] precarga de ARR: el periodo nuevo entra en el paso siguiente sin cortar el actual.
+\item[\linea{66}] PWM modo 2: la salida sube al final del periodo; el pulso acaba en el desborde.
+\item[\linea{72}] solo el desborde genera interrupci\'on, no la recarga manual.
+\item[\linea{75}] prioridad 1, la m\'as alta: un paso tarde se oye.
+\end{quemirar}
+
+\fragmento{La interrupci\'on de cada paso y la rampa}{src/drv/drv\_stepper.c}{146}{174}{Diez l\'ineas que mueven el motor: cuentan el paso, deciden si es el \'ultimo y cargan el periodo del siguiente.}
+\lstinputlisting[firstline=146,lastline=174,firstnumber=146,emph={STEP_PULSE_US,TIM_SR_UIF,DRV_Stepper_RateFor}]{../../src/drv/drv_stepper.c}
+\begin{quemirar}
+\item[\linea{152}] CCR3 = ARR + 1 $-$ 4: STEP en alto los \'ultimos 4 \textmu s del periodo.
+\item[\linea{162}] se borra escribiendo 0 solo en UIF (registro rc\_w0).
+\item[\linea{165}] \'ultimo paso: se para el timer con STEP ya en bajo.
+\item[\linea{172}] si no, se carga el periodo del paso siguiente seg\'un la rampa.
+\end{quemirar}
+
+\fragmento{La rampa trapezoidal}{src/drv/drv\_stepper\_ramp.c}{8}{18}{Funci\'on pura, sin hardware: por eso se prueba en el PC (T02).}
+\lstinputlisting[firstline=8,lastline=18,firstnumber=8,emph={accel_sps,max_sps}]{../../src/drv/drv_stepper_ramp.c}
+\begin{quemirar}
+\item[\linea{14}] distancia al extremo m\'as cercano: la rampa sube y baja igual.
+\item[\linea{17}] techo en la velocidad de crucero.
+\end{quemirar}
+
+\fragmento{Captura del eco del HC-SR04}{src/drv/drv\_ultrasonic.c}{117}{156}{TIM3 dispara el sensor y mide el eco por hardware; la interrupci\'on solo guarda los dos instantes y publica la medida.}
+\lstinputlisting[firstline=117,lastline=156,firstnumber=117,emph={TIM_SR_CC1IF,TIM_SR_UIF,s_seq}]{../../src/drv/drv_ultrasonic.c}
+\begin{quemirar}
+\item[\linea{122}] un flanco de ECHO qued\'o capturado en CCR1.
+\item[\linea{126}] si el pin ya est\'a alto, fue la subida; si no, la bajada.
+\item[\linea{140}] fin del periodo de 60 ms: se publica la muestra.
+\item[\linea{143}] solo un eco completo es una medida.
+\item[\linea{154}] contador de secuencia: el superloop sabe si hay una muestra nueva.
+\end{quemirar}
+
+\fragmento{Lectura segura de lo que dej\'o la interrupci\'on}{src/drv/drv\_ultrasonic.c}{86}{109}{Tres variables que escribe la ISR se leen juntas: una secci\'on cr\'itica corta evita mezclar dos medidas.}
+\lstinputlisting[firstline=86,lastline=109,firstnumber=86,emph={__get_PRIMASK,__disable_irq,__set_PRIMASK}]{../../src/drv/drv_ultrasonic.c}
+\begin{quemirar}
+\item[\linea{89}] guarda el estado de las interrupciones.
+\item[\linea{93}] secci\'on cr\'itica de tres lecturas.
+\item[\linea{97}] restaura el estado anterior en vez de habilitar a ciegas.
+\item[\linea{99}] si no hay periodo nuevo, no hay muestra.
+\end{quemirar}
+
+\fragmento{La m\'aquina de estados del dosificador}{src/app/app\_feeder.c}{55}{131}{Toda la l\'ogica de servir comida: cada estado mira el tiempo y vuelve; nunca espera al motor.}
+\lstinputlisting[firstline=55,lastline=131,firstnumber=55,emph={CFG_FEED_CALL_MS,CFG_ROTOR_FORWARD_SIGN,DRV_Stepper_IsBusy,CFG_MOVE_TIMEOUT_MS}]{../../src/app/app_feeder.c}
+\begin{quemirar}
+\item[\linea{59}] espera pedidos en la cola de porciones.
+\item[\linea{70}] comparaci\'on sin signo: sigue funcionando cuando el tick desborda.
+\item[\linea{89}] un bolsillo, con el signo de giro de la configuraci\'on.
+\item[\linea{96}] pregunta si el motor termin\'o; no se queda esperando.
+\item[\linea{107}] 5 s sin terminar: fallo contado y tanda cancelada.
+\item[\linea{126}] al terminar, bobinas sin corriente: no se calienta ni zumba.
+\end{quemirar}
+
+\fragmento{533 + 533 + 534: una vuelta exacta}{src/app/app\_feeder.c}{163}{168}{3200 micropasos entre 6 bolsillos no es entero; la aritm\'etica entera reparte el resto sin acumular error.}
+\lstinputlisting[firstline=163,lastline=168,firstnumber=163,emph={CFG_STEPS_PER_REV,CFG_ROTOR_POCKETS}]{../../src/app/app_feeder.c}
+\begin{quemirar}
+\item[\linea{167}] $\lfloor (p+1) \cdot 3200/6 \rfloor - \lfloor p \cdot 3200/6 \rfloor$: 533, 533, 534...; seis bolsillos suman 3200.
+\end{quemirar}
+
+\fragmento{Cada comida, una sola vez en su minuto}{src/app/app\_schedule.c}{86}{110}{Funci\'on pura que decide qu\'e comidas tocan. Se prueba en el PC (T03, T04, T14).}
+\lstinputlisting[firstline=86,lastline=110,firstnumber=86,emph={stamp,fired}]{../../src/app/app_schedule.c}
+\begin{quemirar}
+\item[\linea{89}] sello \'unico del d\'ia y el minuto actuales.
+\item[\linea{98}] si ya se sirvi\'o con este sello, no se repite.
+\item[\linea{101}] m\'ascara de las comidas disparadas, para el registro.
+\item[\linea{107}] satura en vez de desbordar el contador de porciones.
+\end{quemirar}
+
+\fragmento{Ajustes en la flash: validaci\'on y CRC-32}{src/drv/drv\_store.c}{69}{85}{Un bloque solo se acepta si la firma, el tama\~no y el CRC coinciden: datos corruptos nunca llegan a la aplicaci\'on.}
+\lstinputlisting[firstline=69,lastline=85,firstnumber=69,emph={STORE_MAGIC,DRV_Store_Crc32}]{../../src/drv/drv_store.c}
+\begin{quemirar}
+\item[\linea{79}] firma, tama\~no y CRC-32 deben coincidir.
+\item[\linea{83}] solo entonces se copian los datos.
+\end{quemirar}
+
+\fragmento{CRC-32 sin tablas}{src/drv/drv\_store.c}{195}{212}{El mismo CRC que Ethernet y ZIP, bit a bit: son pocos bytes y no merece 1 KB de tabla.}
+\lstinputlisting[firstline=195,lastline=212,firstnumber=195,emph={0xEDB88320u}]{../../src/drv/drv_store.c}
+\begin{quemirar}
+\item[\linea{208}] m\'ascara sin salto: si el bit bajo es 1 se aplica el polinomio.
+\end{quemirar}
+
+\fragmento{La configuraci\'on se comprueba al compilar}{src/app/app\_config.h}{92}{109}{Un par\'ametro incoherente detiene la compilaci\'on con un mensaje claro, en vez de fallar en la placa.}
+\lstinputlisting[firstline=92,lastline=109,firstnumber=92,emph={_Static_assert}]{../../src/app/app_config.h}
+\begin{quemirar}
+\item[\linea{100}] una comida tiene que caber entera en la cola.
+\item[\linea{102}] la m\'ascara de comidas es de 8 bits.
+\item[\linea{108}] el watchdog solo admite de 100 ms a 4 s con prescaler 32.
+\end{quemirar}
+
+\fragmento{El arn\'es de pruebas: el sistema corre en el PC}{tests/test\_app.c}{29}{59}{Las pruebas arrancan el sistema como \texttt{main()} y lo hacen correr milisegundo a milisegundo contra drivers simulados.}
+\lstinputlisting[firstline=29,lastline=59,firstnumber=29,emph={fake_reset,fake_tick_1ms}]{../../tests/test_app.c}
+\begin{quemirar}
+\item[\linea{31}] tick inicial a elecci\'on: por ejemplo, justo antes del desborde.
+\item[\linea{48}] avanza el tiempo simulado 1 ms.
+\item[\linea{54}] las mismas \texttt{Update} y en el mismo orden que \texttt{main()}.
+\end{quemirar}
+
+\fragmento{Una prueba: el tick desborda a mitad de una comida}{tests/test\_app.c}{233}{240}{El tick de 32 bits desborda a los 49,7 d\'ias. Esta prueba lo hace pasar a mitad de un servicio.}
+\lstinputlisting[firstline=233,lastline=240,firstnumber=233,emph={0xFFFFF000u,CHECK}]{../../tests/test_app.c}
+\begin{quemirar}
+\item[\linea{235}] el sistema arranca 4 s antes del desborde.
+\item[\linea{239}] aun cruzando el desborde, 6 bolsillos son una vuelta exacta.
+\end{quemirar}
+

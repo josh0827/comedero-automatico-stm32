@@ -1,0 +1,413 @@
+{
+  "parametros": {
+    "Y_R": 80.0,
+    "Z_R": 109.88795739512415,
+    "alto_total": 246.98795739512414,
+    "z_borde_plato": 30.0,
+    "z_labio": 38.0,
+    "z_tolva": 230.38795739512415,
+    "z_llenado": 210.38795739512415,
+    "theta_prisionero": 18.5,
+    "medidas_totales_mm": [
+      132.0,
+      210.0,
+      247.0
+    ]
+  },
+  "piezas": {
+    "base": {
+      "tamano_mm": [
+        132.0,
+        210.0,
+        5.0
+      ],
+      "volumen_cm3": 30.0,
+      "masa_g": 37.0,
+      "horas": 2.5,
+      "genero": 16,
+      "cuerpos": 1,
+      "triangulos": 10648,
+      "orientacion": "tal cual, piso sobre la cama",
+      "voladizo_area_mm2": 0.0,
+      "techos_planos": []
+    },
+    "plato": {
+      "tamano_mm": [
+        104.0,
+        104.0,
+        28.0
+      ],
+      "volumen_cm3": 26.9,
+      "masa_g": 33.0,
+      "horas": 2.2,
+      "genero": 0,
+      "cuerpos": 1,
+      "triangulos": 6144,
+      "orientacion": "pie sobre la cama",
+      "voladizo_area_mm2": 0.0,
+      "techos_planos": []
+    },
+    "dosificador": {
+      "tamano_mm": [
+        68.0,
+        148.4,
+        49.0
+      ],
+      "volumen_cm3": 92.5,
+      "masa_g": 86.0,
+      "horas": 5.8,
+      "genero": 10,
+      "cuerpos": 1,
+      "triangulos": 23852,
+      "orientacion": "tumbado, placa del motor sobre la cama",
+      "voladizo_area_mm2": 454.0,
+      "techos_planos": [
+        {
+          "z": 2.6,
+          "area_mm2": 334.4350133171538,
+          "ancho_x": 22.600006103515625,
+          "ancho_y": 22.599990844726562
+        },
+        {
+          "z": 5.0,
+          "area_mm2": 2.584420144557953e-08,
+          "ancho_x": 0.024871826171875,
+          "ancho_y": 0.034698486328125
+        },
+        {
+          "z": 12.3,
+          "area_mm2": 3.1802879828735753,
+          "ancho_x": 9.0,
+          "ancho_y": 34.17658996582031
+        },
+        {
+          "z": 15.3,
+          "area_mm2": 1.8021820956349002,
+          "ancho_x": 36.17658996582031,
+          "ancho_y": 5.099998474121094
+        },
+        {
+          "z": 41.3,
+          "area_mm2": 1.8021801868630603,
+          "ancho_x": 36.17658996582031,
+          "ancho_y": 5.099998474121094
+        },
+        {
+          "z": 44.3,
+          "area_mm2": 3.1802846144153287,
+          "ancho_x": 9.0,
+          "ancho_y": 34.17658996582031
+        }
+      ]
+    },
+    "tapa_dosificador": {
+      "tamano_mm": [
+        66.5,
+        148.4,
+        4.0
+      ],
+      "volumen_cm3": 20.3,
+      "masa_g": 22.0,
+      "horas": 1.5,
+      "genero": 9,
+      "cuerpos": 1,
+      "triangulos": 8520,
+      "orientacion": "cara exterior sobre la cama",
+      "voladizo_area_mm2": 0.0,
+      "techos_planos": []
+    },
+    "rotor": {
+      "tamano_mm": [
+        53.9,
+        54.0,
+        44.8
+      ],
+      "volumen_cm3": 25.5,
+      "masa_g": 22.0,
+      "horas": 1.4,
+      "genero": 1,
+      "cuerpos": 1,
+      "triangulos": 59396,
+      "orientacion": "de pie, con la entrada del eje sobre la cama",
+      "voladizo_area_mm2": 37.0,
+      "techos_planos": [
+        {
+          "z": 6.3,
+          "area_mm2": 1.061280462949071,
+          "ancho_x": 1.1096038818359375,
+          "ancho_y": 2.9641494750976562
+        },
+        {
+          "z": 20.3,
+          "area_mm2": 21.824577645311365,
+          "ancho_x": 5.2821807861328125,
+          "ancho_y": 5.399993896484375
+        }
+      ]
+    },
+    "tolva": {
+      "tamano_mm": [
+        100.0,
+        84.0,
+        89.5
+      ],
+      "volumen_cm3": 36.1,
+      "masa_g": 45.0,
+      "horas": 3.0,
+      "genero": 1,
+      "cuerpos": 1,
+      "triangulos": 2012,
+      "orientacion": "boca ancha sobre la cama",
+      "voladizo_area_mm2": 0.0,
+      "techos_planos": []
+    },
+    "tapa_tolva": {
+      "tamano_mm": [
+        100.0,
+        91.0,
+        7.6
+      ],
+      "volumen_cm3": 15.2,
+      "masa_g": 19.0,
+      "horas": 1.3,
+      "genero": 3,
+      "cuerpos": 1,
+      "triangulos": 2672,
+      "orientacion": "cara superior sobre la cama",
+      "voladizo_area_mm2": 0.0,
+      "techos_planos": []
+    },
+    "soporte_ultrasonido": {
+      "tamano_mm": [
+        68.0,
+        25.0,
+        13.4
+      ],
+      "volumen_cm3": 7.0,
+      "masa_g": 8.0,
+      "horas": 0.5,
+      "genero": 1,
+      "cuerpos": 1,
+      "triangulos": 5484,
+      "orientacion": "tal cual, la cara que va contra la tapa sobre la cama",
+      "voladizo_area_mm2": 11.0,
+      "techos_planos": [
+        {
+          "z": 8.0,
+          "area_mm2": 11.442938597640023,
+          "ancho_x": 62.70000457763672,
+          "ancho_y": 2.6999969482421875
+        },
+        {
+          "z": 10.4,
+          "area_mm2": 0.0030643781065009534,
+          "ancho_x": 49.79999542236328,
+          "ancho_y": 24.95928192138672
+        }
+      ]
+    },
+    "soporte_control": {
+      "tamano_mm": [
+        91.0,
+        140.0,
+        14.5
+      ],
+      "volumen_cm3": 23.7,
+      "masa_g": 29.0,
+      "horas": 2.0,
+      "genero": 6,
+      "cuerpos": 1,
+      "triangulos": 5700,
+      "orientacion": "tumbada, postes hacia arriba",
+      "voladizo_area_mm2": 0.0,
+      "techos_planos": []
+    }
+  },
+  "totales": {
+    "masa_g": 301,
+    "horas": 20.0
+  },
+  "tornillos_tapa_ok": true,
+  "tornillos_pared_fuera_mm3": {
+    "bandeja (-16, 25)": 0.0,
+    "bandeja (16, 25)": 0.0,
+    "bandeja (-16, 59)": 0.0,
+    "bandeja (16, 59)": 0.0,
+    "sensor (-30)": 0.0,
+    "sensor (30)": 0.0,
+    "M2 placa (-21, -9)": 0.0,
+    "M2 placa (-21, 9)": 0.0,
+    "M2 placa (21, -9)": 0.0,
+    "M2 placa (21, 9)": 0.0
+  },
+  "colisiones": [],
+  "rotor_roce_mm3": 0.0,
+  "eje": {
+    "salida_mm": [
+      20.0,
+      24.0
+    ],
+    "plano_min_mm": 12.0,
+    "d_entre_x": [
+      1.0,
+      15.0
+    ],
+    "prisionero_x": 11.3,
+    "d_util_eje_corto_mm": 8.0
+  },
+  "montaje": {
+    "tolva_hacia_arriba": 0.0,
+    "rotor_por_el_lado": 0.0,
+    "tapa_por_el_lado": 0.0,
+    "bandeja_hacia_atras": 0.0,
+    "tapa_tolva_hacia_arriba": 0.0
+  },
+  "holguras_mm": {
+    "plato/anillo": 0.37,
+    "plato/dosificador": 2.0,
+    "bandeja/base": 1.0,
+    "bandeja/camara": 1.5
+  },
+  "funcion": {
+    "bolsillo_cm3": 12.0,
+    "dosis_por_bolsillo_g": 5.4,
+    "capacidad_l": 0.3,
+    "capacidad_comida_g": 136,
+    "capacidad_hasta_el_borde_g": 206,
+    "porciones": 25,
+    "pendiente_rampa_grados": 45.0,
+    "altura_boca_perp_mm": 25.5,
+    "boca_entrada_mm": [
+      41.1,
+      36.7
+    ],
+    "sensor_lleno_mm": 20.0,
+    "sensor_cuello_mm": 80.0,
+    "sensor_rotor_mm": 93.5
+  },
+  "nivel": {
+    "z": [
+      140.89,
+      142.63,
+      144.36,
+      146.1,
+      147.84,
+      149.58,
+      151.31,
+      153.05,
+      154.79,
+      156.53,
+      158.26,
+      160.0,
+      161.74,
+      163.48,
+      165.21,
+      166.95,
+      168.69,
+      170.43,
+      172.16,
+      173.9,
+      175.64,
+      177.38,
+      179.11,
+      180.85,
+      182.59,
+      184.33,
+      186.06,
+      187.8,
+      189.54,
+      191.28,
+      193.01,
+      194.75,
+      196.49,
+      198.23,
+      199.96,
+      201.7,
+      203.44,
+      205.18,
+      206.91,
+      208.65,
+      210.39
+    ],
+    "cm3": [
+      0.0,
+      2.62,
+      5.24,
+      7.86,
+      10.48,
+      13.1,
+      15.75,
+      18.61,
+      21.72,
+      25.09,
+      28.73,
+      32.64,
+      36.84,
+      41.34,
+      46.15,
+      51.27,
+      56.72,
+      62.5,
+      68.64,
+      75.13,
+      81.99,
+      89.22,
+      96.84,
+      104.86,
+      113.29,
+      122.13,
+      131.4,
+      141.11,
+      151.27,
+      161.88,
+      172.96,
+      184.51,
+      196.56,
+      209.1,
+      222.14,
+      235.56,
+      248.98,
+      262.41,
+      275.84,
+      289.27,
+      302.7
+    ]
+  },
+  "tolva_grados": {
+    "lateral": 60.9,
+    "frente_atras": 66.2
+  },
+  "estabilidad": {
+    "vacio": {
+      "masa_g": 690,
+      "cdm_mm": [
+        19.2,
+        81.7,
+        98.6
+      ],
+      "angulo_vuelco_grados": {
+        "izquierda": 38.8,
+        "derecha": 28.2,
+        "frente": 47.2,
+        "atras": 34.7
+      },
+      "empuje_vuelco_arriba_N": 1.4
+    },
+    "lleno": {
+      "masa_g": 826,
+      "cdm_mm": [
+        16.0,
+        81.4,
+        113.0
+      ],
+      "angulo_vuelco_grados": {
+        "izquierda": 33.9,
+        "derecha": 26.4,
+        "frente": 43.8,
+        "atras": 31.3
+      },
+      "empuje_vuelco_arriba_N": 1.8
+    }
+  },
+  "fallos": []
+}

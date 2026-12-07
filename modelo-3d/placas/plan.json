@@ -1,0 +1,130 @@
+{
+  "secciones": [
+    {
+      "id": "01-mecanismo",
+      "nombre": "Mecanismo",
+      "perfil": "resistente",
+      "por_que": "Es lo que más riesgo tiene y lo primero que hay que probar.",
+      "despues": "Móntalo con el motor y prueba con comida real. Si se atasca, corrige antes de seguir.",
+      "fabrica": {
+        "horas": 13.66,
+        "gramos": 119.6,
+        "aviso": "Floating bridge anchors, Long bridging extrusions"
+      },
+      "seccion": {
+        "horas": 8.56,
+        "gramos": 123.5,
+        "aviso": "Floating bridge anchors, Long bridging extrusions"
+      },
+      "rapida": {
+        "horas": 4.41,
+        "gramos": 123.5,
+        "aviso": "Floating bridge anchors, Long bridging extrusions"
+      },
+      "separacion": 5.25,
+      "piezas": [
+        "dosificador",
+        "tapa_dosificador",
+        "rotor"
+      ],
+      "capa": "0.28",
+      "perimetros": "3",
+      "relleno": "15%"
+    },
+    {
+      "id": "02-plato-y-electronica",
+      "nombre": "Plato y electrónica",
+      "perfil": "rapido",
+      "por_que": "Tres piezas en una sola tanda, para no arrancar la máquina tres veces.",
+      "despues": "Atornilla la bandeja a las costillas del dosificador y comprueba que la Nucleo asienta en los postes y que el HC-SR04 entra en su soporte.",
+      "fabrica": {
+        "horas": 6.13,
+        "gramos": 63.5
+      },
+      "seccion": {
+        "horas": 3.56,
+        "gramos": 60.9
+      },
+      "rapida": {
+        "horas": 1.77,
+        "gramos": 60.9
+      },
+      "separacion": 10.463938845584295,
+      "piezas": [
+        "plato",
+        "soporte_control",
+        "soporte_ultrasonido"
+      ],
+      "capa": "0.28",
+      "perimetros": "2",
+      "relleno": "10%"
+    },
+    {
+      "id": "03-base",
+      "nombre": "Base",
+      "perfil": "rapido",
+      "por_que": "Es un marco fino: solo lleva plástico bajo el plato, bajo los pies del dosificador y alrededor de los tornillos.",
+      "despues": "Atornilla el dosificador desde abajo y comprueba que el plato entra en su anillo.",
+      "fabrica": {
+        "horas": 3.54,
+        "gramos": 36.5
+      },
+      "seccion": {
+        "horas": 2.14,
+        "gramos": 36.2
+      },
+      "rapida": {
+        "horas": 1.0,
+        "gramos": 36.2
+      },
+      "separacion": null,
+      "piezas": [
+        "base"
+      ],
+      "capa": "0.28",
+      "perimetros": "2",
+      "relleno": "10%"
+    },
+    {
+      "id": "04-tolva",
+      "nombre": "Tolva y tapa",
+      "perfil": "rapido",
+      "por_que": "Pared fina y apoyo estrecho: lleva un borde de adherencia para que no se despegue.",
+      "despues": "Comprueba que encaja en el dosificador, que la comida baja sola y que el sensor lee la distancia al fondo.",
+      "fabrica": {
+        "horas": 6.0,
+        "gramos": 62.4
+      },
+      "seccion": {
+        "horas": 3.5,
+        "gramos": 63.0
+      },
+      "rapida": {
+        "horas": 1.55,
+        "gramos": 63.0
+      },
+      "separacion": 13.5,
+      "piezas": [
+        "tolva",
+        "tapa_tolva"
+      ],
+      "capa": "0.28",
+      "perimetros": "2",
+      "relleno": "10%"
+    }
+  ],
+  "total": {
+    "fabrica": {
+      "horas": 29.3,
+      "gramos": 282.0
+    },
+    "seccion": {
+      "horas": 17.8,
+      "gramos": 283.6
+    },
+    "rapida": {
+      "horas": 8.7,
+      "gramos": 283.6
+    }
+  }
+}

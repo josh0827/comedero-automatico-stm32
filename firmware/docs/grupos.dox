@@ -1,0 +1,28 @@
+/**
+ * @defgroup BSP Capa BSP (placa)
+ * @brief Reloj, tick, pines, interrupciones, watchdog y E/S simples del shield.
+ *
+ * Unica capa que sabe en que puerto y pin esta cada cosa. Para portar el
+ * firmware a otra placa se cambia bsp_pins.h.
+ */
+
+/**
+ * @defgroup DRV Capa DRV (drivers)
+ * @brief Un driver por periferico. Ninguno bloquea: lo lento lo hace el
+ *        hardware (timers, I2C, UART y flash por interrupcion).
+ *
+ * Cada driver tiene Init() y, si necesita tiempo, una FSM que avanza con
+ * Update(now) en cada vuelta del superloop.
+ */
+
+/**
+ * @defgroup APP Capa APP (aplicacion)
+ * @brief Logica del comedero. No incluye la HAL ni toca registros: se compila
+ *        con gcc en el PC y se prueba contra drivers simulados.
+ */
+
+/**
+ * @defgroup PRUEBAS Pruebas
+ * @brief Pruebas de la capa APP en el PC (tests/) y programas de prueba
+ *        para la puesta en marcha en la placa (src/pruebas/).
+ */

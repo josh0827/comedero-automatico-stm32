@@ -1,0 +1,50 @@
+% Generado por generar_anexos.py a partir de app_config.h. No editar a mano.
+\begin{longtable}{@{}L{5.4cm}L{3.9cm}L{6.7cm}@{}}
+\cabtabla \thd{Par\'ametro} & \thd{Valor} & \thd{Significado} \\
+\endhead
+\multicolumn{3}{@{}l}{\rule{0pt}{11pt}\bfseries\color{cvnavy}Mecanica del dosificador}\\
+\texttt{CFG\_MOTOR\_FULL\_STEPS} & \texttt{200u} & pasos por vuelta del NEMA 17 (1,8 grados) \\
+\texttt{CFG\_MICROSTEPS} & \texttt{16u} & micropasos por paso: MS1-MS3 a 3,3 V \\
+\texttt{CFG\_STEPS\_PER\_REV} & \texttt{(CFG\_MOTOR\_FULL\_STEPS * CFG\_MICROSTEPS)} & 3200 micropasos por vuelta \\
+\texttt{CFG\_ROTOR\_POCKETS} & \texttt{6u} & bolsillos del rotor: 60 grados, 533,3 micropasos cada uno \\
+\texttt{CFG\_ROTOR\_FORWARD\_SIGN} & \texttt{(-1)} & signo del giro "adelante": -1 si el rotor gira al reves \\
+\texttt{CFG\_GRAMS\_PER\_PORTION} & \texttt{5u} & gramos por porcion (1 porcion = 1 bolsillo); calibrar con bascula \\
+\multicolumn{3}{@{}l}{\rule{0pt}{11pt}\bfseries\color{cvnavy}Perfil de velocidad del motor (micropasos por segundo)}\\
+\texttt{CFG\_STEP\_START\_SPS} & \texttt{400u} & velocidad al arrancar y al llegar \\
+\texttt{CFG\_STEP\_MAX\_SPS} & \texttt{1600u} & velocidad de crucero \\
+\texttt{CFG\_STEP\_ACCEL} & \texttt{8u} & +8 pasos/s por paso: 150 pasos de rampa \\
+\multicolumn{3}{@{}l}{\rule{0pt}{11pt}\bfseries\color{cvnavy}Tiempos del dosificador}\\
+\texttt{CFG\_DRIVER\_WAKE\_MS} & \texttt{5u} & EN bajo $\rightarrow$ primer paso \\
+\texttt{CFG\_POCKET\_PAUSE\_MS} & \texttt{300u} & pausa entre bolsillos para que caiga la comida \\
+\texttt{CFG\_FEED\_CALL\_MS} & \texttt{700u} & duracion del aviso sonoro antes de servir \\
+\texttt{CFG\_MOVE\_TIMEOUT\_MS} & \texttt{5000u} & un bolsillo tarda \textasciitilde{}0,5 s; mas que esto es un fallo \\
+\multicolumn{3}{@{}l}{\rule{0pt}{11pt}\bfseries\color{cvnavy}Porciones y horarios}\\
+\texttt{CFG\_MEAL\_COUNT} & \texttt{6u} & comidas programables al dia \\
+\texttt{CFG\_PORTIONS\_MIN} & \texttt{1u} & porciones minimas por comida \\
+\texttt{CFG\_PORTIONS\_MAX} & \texttt{20u} & porciones maximas por comida: 20 x 5 g = 100 g, menos que la tolva \\
+\texttt{CFG\_PENDING\_MAX} & \texttt{40u} & porciones acumuladas como maximo en la cola del dosificador \\
+\multicolumn{3}{@{}l}{\rule{0pt}{11pt}\bfseries\color{cvnavy}Nivel de la tolva (HC-SR04)}\\
+\texttt{CFG\_LEVEL\_FULL\_MM} & \texttt{20u} & lectura con la tolva llena (por defecto, hasta calibrar) \\
+\texttt{CFG\_LEVEL\_EMPTY\_MM} & \texttt{90u} & lectura con la tolva vacia (por defecto, hasta calibrar) \\
+\texttt{CFG\_LEVEL\_MIN\_VALID\_MM} & \texttt{15u} & el HC-SR04 no mide por debajo de \textasciitilde{}2 cm \\
+\texttt{CFG\_LEVEL\_MAX\_VALID\_MM} & \texttt{400u} & mas lejos es un eco de otra cosa \\
+\texttt{CFG\_LEVEL\_CAL\_MIN\_SPAN\_MM} & \texttt{20u} & vacia - llena minimo para aceptar una calibracion \\
+\texttt{CFG\_LEVEL\_MEDIAN\_N} & \texttt{5u} & ventana de la mediana: 5 muestras (300 ms) \\
+\texttt{CFG\_LEVEL\_LOW\_PCT} & \texttt{20u} & por debajo: tolva baja \\
+\texttt{CFG\_LEVEL\_HYST\_PCT} & \texttt{10u} & sale de "baja" al llegar a 30 \%; 7 mm con 20..90, mas que el salto de 4,3 mm del HC-SR04 \\
+\texttt{CFG\_LEVEL\_STALE\_MS} & \texttt{1500u} & sin muestra valida en este tiempo: sensor caido \\
+\multicolumn{3}{@{}l}{\rule{0pt}{11pt}\bfseries\color{cvnavy}Interfaz}\\
+\texttt{CFG\_UI\_REFRESH\_MS} & \texttt{100u} & periodo de redibujo de la OLED \\
+\texttt{CFG\_UI\_IDLE\_TIMEOUT\_MS} & \texttt{30000u} & sin teclas: vuelve al inicio sin guardar \\
+\texttt{CFG\_UI\_MESSAGE\_MS} & \texttt{1500u} & duracion de los avisos ("Guardado") \\
+\texttt{CFG\_SOUND\_DEFAULT} & \texttt{1u} & sonido activo de fabrica: clic en cada tecla y aviso al servir \\
+\texttt{CFG\_KEY\_OK\_BUTTON} & \texttt{BSP\_BTN\_S1} & OK y, mantenido, atras \\
+\texttt{CFG\_KEY\_DOWN\_BUTTON} & \texttt{BSP\_BTN\_S2} & bajar / restar (repite) \\
+\texttt{CFG\_KEY\_UP\_BUTTON} & \texttt{BSP\_BTN\_S3} & subir / sumar (repite) \\
+\multicolumn{3}{@{}l}{\rule{0pt}{11pt}\bfseries\color{cvnavy}Tareas periodicas}\\
+\texttt{CFG\_CLOCK\_READ\_MS} & \texttt{200u} & periodo de lectura del RTC \\
+\texttt{CFG\_SETTINGS\_SAVE\_DELAY\_MS} & \texttt{2000u} & agrupa cambios antes de escribir la flash \\
+\texttt{CFG\_HEARTBEAT\_MS} & \texttt{500u} & semiperiodo del latido en el LED D1 \\
+\texttt{CFG\_LOG\_BAUD} & \texttt{115200u} & velocidad del registro por USART2 \\
+\texttt{CFG\_WATCHDOG\_TIMEOUT\_MS} & \texttt{1000u} & IWDG: una vuelta del superloop dura \textasciitilde{}1 ms; 1 s sin vuelta es un cuelgue \\
+\end{longtable}

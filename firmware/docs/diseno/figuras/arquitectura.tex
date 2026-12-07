@@ -1,0 +1,59 @@
+% Figura 'arquitectura' (TikZ). Se incluye con \input; necesita los colores del preambulo.
+\begin{tikzpicture}[x=1mm,y=1mm,
+  caja/.style={draw=cvnavy!45,line width=0.5pt,fill=white,rounded corners=1.5pt,align=center,
+    inner sep=1.4pt,minimum height=9.6mm,font=\fontsize{7.2pt}{8.4pt}\selectfont\color{maintext}},
+  sub/.style={font=\fontsize{6.1pt}{7.2pt}\selectfont\color{softgray}},
+  bus/.style={cvamber,line width=0.85pt},
+  etq/.style={font=\fontsize{6.1pt}{7.1pt}\selectfont\color{cvkw},align=center,inner sep=0.8pt},
+  doble/.style={{Stealth[length=1.5mm,width=1.3mm]}-{Stealth[length=1.5mm,width=1.3mm]}},
+  ida/.style={-{Stealth[length=1.5mm,width=1.3mm]}},
+  titulo/.style={anchor=west,font=\fontsize{7pt}{8pt}\selectfont\bfseries\color{softgray}},
+  capa/.style={anchor=west,font=\fontsize{6.7pt}{8pt}\selectfont\ttfamily\color{maintext}},
+  nota/.style={anchor=west,font=\fontsize{6.1pt}{7.2pt}\selectfont\color{softgray}},
+  pest/.style={font=\fontsize{7pt}{8pt}\selectfont\bfseries\color{white}}]
+  % ---- Hardware ----
+  \node[titulo] at (0,61) {\textls[120]{HARDWARE}};
+  \node[caja,fill=cvnavy,draw=cvnavy,text=white,minimum width=28mm,minimum height=15mm] (mcu) at (46,30)
+    {{\fontsize{8pt}{9.5pt}\selectfont\bfseries NUCLEO-L476RG}\\[1pt]{\fontsize{6.4pt}{7.6pt}\selectfont Cortex-M4 a 80\,MHz}};
+  \node[caja,minimum width=21mm] (us) at (11.5,50) {\textbf{HC-SR04}\\{\fontsize{6.1pt}{7.2pt}\selectfont nivel de la tolva}};
+  \node[caja,minimum width=21mm] (oled) at (80.5,50) {\textbf{OLED SSD1306}\\{\fontsize{6.1pt}{7.2pt}\selectfont men\'u y horarios}};
+  \node[caja,minimum width=21mm] (drv) at (11.5,30) {\textbf{A4988 + NEMA 17}\\{\fontsize{6.1pt}{7.2pt}\selectfont mueve el rotor}};
+  \node[caja,minimum width=21mm] (pc) at (80.5,30) {\textbf{ST-LINK (USB)}\\{\fontsize{6.1pt}{7.2pt}\selectfont grabar, SWD y log}};
+  \node[caja,minimum width=40mm] (sh) at (46,8) {\textbf{Multi Function Shield}\\{\fontsize{6.1pt}{7.2pt}\selectfont 3 botones, 4 LED, zumbador, 7 segmentos}};
+  \draw[bus,doble] (us.east) -- (38,50) -- (38,37.5);
+  \node[etq,anchor=south] at (30,50.4) {TIM3: TRIG y ECHO};
+  \draw[bus,doble] (oled.west) -- (54,50) -- (54,37.5);
+  \node[etq,anchor=south] at (62,50.4) {I2C1, 400\,kHz};
+  \draw[bus,ida] (mcu.west) -- (drv.east);
+  \node[etq,anchor=south] at (27,30.4) {TIM2};
+  \node[etq,anchor=north] at (27,29.6) {STEP};
+  \draw[bus,doble] (mcu.east) -- (pc.west);
+  \node[etq,anchor=south] at (65.5,30.4) {USB};
+  \draw[bus,doble] (mcu.south) -- (sh.north);
+  \node[etq,anchor=west] at (46.8,17.6) {GPIO};
+  % ---- separador ----
+  \draw[linea,line width=0.6pt] (95,0) -- (95,62);
+  % ---- Firmware por capas ----
+  \node[titulo] at (100,61) {\textls[120]{FIRMWARE POR CAPAS}};
+  \fill[cvkw!9,rounded corners=1.3pt] (100,44) rectangle (183,58);
+  \fill[cvkw,rounded corners=1.3pt] (100,44) rectangle (110,58);
+  \node[pest] at (105,51) {APP};
+  \node[capa] at (112,54.6) {ui · schedule · feeder · level};
+  \node[capa] at (112,51.2) {clock · status · settings};
+  \node[nota] at (112,47.3) {l\'ogica pura: no incluye la HAL, se compila y se prueba en el PC};
+  \fill[cvamber!14,rounded corners=1.3pt] (100,28) rectangle (183,42);
+  \fill[cvamber,rounded corners=1.3pt] (100,28) rectangle (110,42);
+  \node[pest] at (105,35) {DRV};
+  \node[capa] at (112,38.6) {stepper · ultrasonic · oled · rtc · store};
+  \node[capa] at (112,35.2) {buttons · buzzer · display7 · log};
+  \node[nota] at (112,31.3) {un driver por perif\'erico; lo lento va por interrupci\'on};
+  \fill[cvnavy!9,rounded corners=1.3pt] (100,16) rectangle (183,26);
+  \fill[cvnavy,rounded corners=1.3pt] (100,16) rectangle (110,26);
+  \node[pest] at (105,21) {BSP};
+  \node[capa] at (112,22.8) {bsp.c · bsp\_pins.h};
+  \node[nota] at (112,19) {reloj a 80\,MHz, SysTick de 1\,ms y el \'unico archivo con pines};
+  \fill[softgray!14,rounded corners=1.3pt] (100,9.5) rectangle (183,14);
+  \node[font=\fontsize{6.2pt}{7pt}\selectfont\color{softgray}] at (141.5,11.75) {HAL de ST y registros del STM32L476};
+  \node[anchor=west,text width=82mm,align=left,font=\fontsize{6.4pt}{7.8pt}\selectfont\color{maintext}] at (100,3.6)
+    {\mono{main()} inicializa y entra al superloop: en cada vuelta llama al \mono{Update(now)} de cada m\'aquina de estados, todas con el mismo \mono{now}.};
+\end{tikzpicture}

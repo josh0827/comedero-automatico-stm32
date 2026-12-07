@@ -1,0 +1,36 @@
+{
+    // Smart App Control de Windows bloquea pio.exe (y con el, PIO Home y los
+    // botones de la barra de PlatformIO). Estas tareas llaman a PlatformIO a
+    // traves de python.exe, que si esta firmado y no se bloquea.
+    // Uso: Ctrl+Shift+B = Grabar.  Las demas: Ctrl+Shift+P > "Run Task".
+    "version": "2.0.0",
+    "options": {
+        "cwd": "${workspaceFolder}"
+    },
+    "tasks": [
+        {
+            "label": "PIO: Grabar",
+            "type": "process",
+            "command": "${env:USERPROFILE}\\.platformio\\penv\\Scripts\\python.exe",
+            "args": ["-m", "platformio", "run", "-t", "upload"],
+            "group": { "kind": "build", "isDefault": true },
+            "problemMatcher": ["$gcc"]
+        },
+        {
+            "label": "PIO: Compilar",
+            "type": "process",
+            "command": "${env:USERPROFILE}\\.platformio\\penv\\Scripts\\python.exe",
+            "args": ["-m", "platformio", "run"],
+            "group": "build",
+            "problemMatcher": ["$gcc"]
+        },
+        {
+            "label": "PIO: Monitor serie",
+            "type": "process",
+            "command": "${env:USERPROFILE}\\.platformio\\penv\\Scripts\\python.exe",
+            "args": ["-m", "platformio", "device", "monitor"],
+            "isBackground": true,
+            "problemMatcher": []
+        }
+    ]
+}

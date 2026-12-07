@@ -1,0 +1,50 @@
+# Doxyfile del comedero (Doxygen 1.9 o superior).
+# Solo lleva las opciones que cambian; el resto queda por defecto.
+#
+# Generar:   doxygen Doxyfile
+# Resultado: docs/api/html/index.html  (avisos en docs/api/doxygen-avisos.txt)
+
+PROJECT_NAME           = "Comedero automatico"
+PROJECT_NUMBER         = 1.1.0
+PROJECT_BRIEF          = "Firmware para NUCLEO-L476RG: capas BSP / DRV / APP, sin esperas bloqueantes"
+OUTPUT_DIRECTORY       = docs/api
+OUTPUT_LANGUAGE        = Spanish
+
+INPUT                  = README.md docs/grupos.dox src tests
+FILE_PATTERNS          = *.c *.h *.md *.dox
+RECURSIVE              = YES
+EXCLUDE_PATTERNS       = */build/* */.pio/*
+USE_MDFILE_AS_MAINPAGE = README.md
+
+OPTIMIZE_OUTPUT_FOR_C  = YES
+TYPEDEF_HIDES_STRUCT   = YES
+EXTRACT_ALL            = NO
+EXTRACT_STATIC         = YES
+SORT_MEMBER_DOCS       = NO
+MARKDOWN_SUPPORT       = YES
+AUTOLINK_SUPPORT       = YES
+
+SOURCE_BROWSER         = YES
+INLINE_SOURCES         = NO
+REFERENCED_BY_RELATION = YES
+REFERENCES_RELATION    = YES
+
+ENABLE_PREPROCESSING   = YES
+MACRO_EXPANSION        = YES
+EXPAND_ONLY_PREDEF     = YES
+PREDEFINED             = "__attribute__(x)=" \
+                         "_Static_assert(x,y)=" \
+                         __STDC_VERSION__=201112L
+
+GENERATE_HTML          = YES
+HTML_OUTPUT            = html
+GENERATE_TREEVIEW      = YES
+GENERATE_LATEX         = NO
+
+# Con Graphviz instalado, HAVE_DOT = YES anade grafos de llamadas e inclusiones.
+HAVE_DOT               = NO
+
+QUIET                  = YES
+WARN_IF_UNDOCUMENTED   = YES
+WARN_NO_PARAMDOC       = YES
+WARN_LOGFILE           = docs/api/doxygen-avisos.txt

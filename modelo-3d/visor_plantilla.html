@@ -1,0 +1,624 @@
+<meta charset="utf-8">
+<title>Comedero de gatos rápido</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Mesa de impresion 3D: el modelo manda, panel de ficha tecnica al lado.
+   Fondo gris verdoso de taller, acento petroleo, dorado de lamina PEI para los avisos. */
+:root{
+  --fondo:#e8ecea;--panel:#f5f7f6;--tinta:#1b2426;--suave:#566465;--linea:#ccd5d2;
+  --acento:#0b6b68;--sobre-acento:#ffffff;--pei:#8f6714;--rejilla:#b4c0bc;--ok:#1d7a4f;
+  --disp:'Barlow Condensed','Arial Narrow',sans-serif;
+  --txt:'Barlow',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --dato:'IBM Plex Mono',ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --fondo:#11171a;--panel:#172024;--tinta:#e6ecea;--suave:#9aa8a8;--linea:#2b373b;
+  --acento:#4cc5ba;--sobre-acento:#06201e;--pei:#dcb04f;--rejilla:#2a3639;--ok:#5ad19a;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --fondo:#11171a;--panel:#172024;--tinta:#e6ecea;--suave:#9aa8a8;--linea:#2b373b;
+  --acento:#4cc5ba;--sobre-acento:#06201e;--pei:#dcb04f;--rejilla:#2a3639;--ok:#5ad19a;color-scheme:dark}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--fondo);color:var(--tinta);font:400 15px/1.5 var(--txt)}
+*{box-sizing:border-box}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 392px;height:100%}
+.escena{position:relative;min-width:0;height:100%;overflow:hidden;background:var(--fondo)}
+#lienzo{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#lienzo:active{cursor:grabbing}
+.mandos{position:absolute;left:max(16px,env(safe-area-inset-left,0px));right:16px;top:16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}
+.mandos>*{pointer-events:auto}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--linea);border-radius:6px;overflow:hidden}
+.seg button{all:unset;cursor:pointer;padding:7px 13px;font:500 14px/1.2 var(--txt);color:var(--tinta)}
+.seg button+button{border-left:1px solid var(--linea)}
+.seg button[aria-pressed="true"]{background:var(--acento);color:var(--sobre-acento)}
+.seg button:focus-visible,.boton:focus-visible,.fila:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+.boton{all:unset;cursor:pointer;padding:7px 13px;font:500 14px/1.2 var(--txt);background:var(--panel);border:1px solid var(--linea);border-radius:6px;color:var(--tinta)}
+.boton:hover{border-color:var(--acento)}
+.casilla{display:inline-flex;gap:6px;align-items:center;padding:6px 10px;background:var(--panel);border:1px solid var(--linea);border-radius:6px;font-size:14px}
+.casilla input{accent-color:var(--acento);margin:0}
+.corte{position:absolute;left:max(16px,env(safe-area-inset-left,0px));bottom:42px;display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--linea);border-radius:6px;padding:7px 12px;font:400 13px/1 var(--dato)}
+.corte input{width:min(220px,44vw);accent-color:var(--acento)}
+.leyenda{position:absolute;left:max(16px,env(safe-area-inset-left,0px));bottom:14px;margin:0;font:400 12px/1.2 var(--dato);color:var(--suave);pointer-events:none}
+.contador{flex-basis:100%;margin:0;font:500 13px/1.3 var(--dato);color:var(--tinta);pointer-events:none}
+.aviso-webgl{position:absolute;inset:0;display:grid;place-items:center;padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));text-align:center}
+.panel{background:var(--panel);border-left:1px solid var(--linea);overflow-y:auto;min-width:0;padding-block:22px 32px;padding-left:20px;padding-right:max(20px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:22px}
+.panel>*{flex-shrink:0}
+h1{margin:0;font:600 34px/1.05 var(--disp);letter-spacing:.2px;text-wrap:balance}
+.entrada{margin:8px 0 0;color:var(--suave)}
+h2{margin:0 0 8px;font:600 13px/1.2 var(--txt);letter-spacing:.07em;text-transform:uppercase;color:var(--suave)}
+.datos{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin:0}
+.datos div{min-width:0}
+.datos dt{font-size:13px;color:var(--suave)}
+.datos dd{margin:0;font:500 15px/1.3 var(--dato);font-variant-numeric:tabular-nums}
+.detalle{border-top:1px solid var(--linea);border-bottom:1px solid var(--linea);padding-block:12px;min-height:112px}
+.detalle h3{margin:0;font:600 21px/1.2 var(--disp)}
+.detalle p{margin:5px 0 0}
+.detalle .mono{font:400 13px/1.45 var(--dato);color:var(--suave)}
+.lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.numero{font:500 13px/1 var(--dato);color:var(--acento);text-align:center}
+.fila{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;padding:6px 6px;border-radius:4px}
+.fila:hover{background:color-mix(in srgb,var(--acento) 10%,transparent)}
+.fila[aria-pressed="true"]{background:color-mix(in srgb,var(--acento) 18%,transparent)}
+.muestra{width:14px;height:14px;border-radius:3px;border:1px solid color-mix(in srgb,var(--tinta) 25%,transparent)}
+.cifra{font:400 13px/1 var(--dato);color:var(--suave);font-variant-numeric:tabular-nums;white-space:nowrap}
+.total{display:flex;justify-content:space-between;gap:10px;padding:8px 6px 0;margin-top:4px;border-top:1px solid var(--linea);font:500 13px/1.3 var(--dato)}
+ul.puntos{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.compra{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px}
+.compra dt{font:500 13px/1.5 var(--dato);white-space:nowrap}
+.compra dd{margin:0}
+.ok li::marker{color:var(--ok)}
+.pendiente li::marker{color:var(--pei)}
+.nota{margin:0;color:var(--suave);font-size:14px}
+@media (max-width:860px){
+  html,body{height:auto}
+  .app{display:block;height:auto}
+  .escena{height:min(66vh,560px);min-height:360px}
+  .panel{border-left:0;border-top:1px solid var(--linea);overflow:visible;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .mandos{top:10px;left:max(10px,env(safe-area-inset-left,0px));right:10px}
+  .seg button{padding:7px 10px}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+
+<div class="app">
+  <section class="escena" aria-label="Modelo 3D del comedero">
+    <canvas id="lienzo"></canvas>
+    <div class="mandos">
+      <div class="seg" role="group" aria-label="Vista">
+        <button type="button" data-vista="montado" aria-pressed="true">Montado</button>
+        <button type="button" data-vista="detras" aria-pressed="false">Detrás</button>
+        <button type="button" data-vista="despiece" aria-pressed="false">Despiece</button>
+        <button type="button" data-vista="corte" aria-pressed="false">Corte</button>
+        <button type="button" data-vista="impresion" aria-pressed="false">Impresión</button>
+      </div>
+      <button type="button" class="boton" id="dispensar">Dispensar una porción</button>
+      <label class="casilla" for="ver-compradas"><input type="checkbox" id="ver-compradas" checked>Piezas compradas</label>
+      <p class="contador" id="contador" hidden></p>
+    </div>
+    <div class="corte" id="ctl-corte" hidden>
+      <label for="corte-x">Plano X</label>
+      <input type="range" id="corte-x" min="-60" max="60" value="0" step="1">
+      <output id="corte-val" for="corte-x">0 mm</output>
+    </div>
+    <p class="leyenda" id="leyenda">Cuadrícula de 50 mm. Arrastra para girar, rueda para acercar.</p>
+    <div class="aviso-webgl" id="aviso-webgl" hidden>
+      <p>Este navegador no pudo iniciar el visor 3D. La ficha de piezas sigue disponible y los STL están en la carpeta del proyecto.</p>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <header>
+      <h1>Comedero de gatos, versión rápida</h1>
+      <p class="entrada">Sin torre, sin carcasa y sin balanza: el dosificador se apoya en la base, el plato descansa en ella y la tolva encaja encima. La Nucleo-L476RG va atornillada detrás del mecanismo y un HC-SR04 en la tapa mide cuánta comida queda.</p>
+    </header>
+    <dl class="datos" id="datos"></dl>
+    <div class="detalle" id="detalle" aria-live="polite"></div>
+    <section id="plan">
+      <h2>Plan de impresión</h2>
+      <ul class="lista" id="lista-placas"></ul>
+      <div class="total" id="total"></div>
+      <p class="nota" id="comparacion" style="margin-top:8px"></p>
+    </section>
+    <section>
+      <h2>Se imprimen</h2>
+      <ul class="lista" id="lista-impresas"></ul>
+    </section>
+    <section>
+      <h2>Se compran</h2>
+      <ul class="lista" id="lista-compradas"></ul>
+      <dl class="compra" style="margin-top:10px">
+        <dt>NEMA 17</dt><dd>bipolar de 1,2 a 1,7 A y 40 N·cm o más, como el 17HS4401, con eje de 5 mm con plano y de 20 a 24 mm de salida</dd>
+        <dt>A4988</dt><dd>genérico con disipador y condensador de 100 µF; la protoboard de 400 puntos y la fuente de 12 V ya las tienes</dd>
+        <dt>HC-SR04</dt><dd>el clásico de 5 V, con un divisor de 1,8 kΩ y 3,3 kΩ en la salida Echo</dd>
+        <dt>M2×6 ×4</dt><dd>autorroscantes, para fijar el sensor a su soporte</dd>
+        <dt>M3×6 ×4</dt><dd>motor</dd>
+        <dt>M3×8 ×6</dt><dd>Nucleo, prisionero del rotor y soporte del sensor</dd>
+        <dt>M3×8 ×4</dt><dd>avellanados, para los pies del dosificador</dd>
+        <dt>M3×10 ×12</dt><dd>tapa del dosificador (8) y bandeja (4)</dd>
+        <dt>Otros</dt><dd>tabla de unos 20 × 25 cm con 4 tornillos, cables Dupont de 30 cm, cinta de doble cara y una tira de cámara de bicicleta</dd>
+      </dl>
+    </section>
+    <section>
+      <h2>Comprobado en el modelo</h2>
+      <ul class="puntos ok" id="comprobado"></ul>
+    </section>
+    <section>
+      <h2>Falta comprobar con la pieza real</h2>
+      <ul class="puntos pendiente">
+        <li><strong>Vuelco:</strong> sola se sostiene. Lo más débil es el lado del motor: lleno, cae con un empuje de <span id="vuelco"></span> en lo alto o inclinándolo <span id="vuelco-grados"></span>. Para dejarlo con un gato, atorníllalo a una tabla de 20 × 25 cm, que duplica el margen: la base trae 4 agujeros de 4,4 mm.</li>
+        <li><strong>Flujo de comida:</strong> es lo que más riesgo tiene. La entrada es más estrecha que en la versión grande y queda justa para croquetas de hasta unos 10 mm. Imprime primero la sección 1 y pruébala con comida real.</li>
+        <li><strong>Dosis sin balanza:</strong> la porción se controla contando pasos del motor. Pesa 10 porciones en una báscula de cocina y ajusta cuántos bolsillos sirves.</li>
+        <li><strong>Sensor:</strong> no hay plano oficial. Medido sobre la foto del vendedor: placa de 45 × 20 mm y agujeros a unos 42,5 × 17,5 mm entre centros, que coincide con una medida con calibrador. Mide los tuyos: si no cuadran, cambia el parámetro o usa silicona en esa esquina. La salida Echo da 5 V: pásala por el divisor.</li>
+        <li><strong>Lectura de la tolva:</strong> llena debería marcar unos <span id="lectura-llena"></span> y vacía, entre <span id="lectura-vacia"></span>. Las paredes inclinadas pueden devolver ecos: calibra los dos extremos con comida real.</li>
+        <li><strong>Motor:</strong> sirve cualquier NEMA 17 de 34 a 48 mm. Mide el eje al recibirlo: de 20 a 24 mm de salida y al menos 12 mm de plano desde la punta.</li>
+        <li><strong>Display:</strong> la bandeja asume que se lee derecho con el USB a tu izquierda, mirando el comedero desde atrás.</li>
+        <li><strong>Uso real:</strong> el mecanismo queda a la vista. Es una versión para demostrar, no para dejarla sola con un gato.</li>
+      </ul>
+    </section>
+    <p class="nota">Horas y gramos medidos con PrusaSlicer 2.9.7 sobre el perfil de una Ender-3 V2, con boquilla de 0,4 mm y PLA. La máquina real puede variar. Agujeros de la Nucleo tomados de la figura 5 del manual UM1724 de ST.</p>
+  </aside>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+"use strict";
+const D = /*__DATOS__*/null;
+const INF = D.informe, G = D.geo, PLAN = D.placas;
+const fmt = (x, dec=0) => Number(x).toLocaleString('es-ES',{minimumFractionDigits:dec,maximumFractionDigits:dec});
+
+const META = {
+  base:{n:'Base',c:0x2f4a58,x:[0,0,-30],t:'Marco fino con un anillo que centra el plato. La cola llega hasta debajo de la electrónica y se ensancha bajo el motor, para que no vuelque hacia atrás. Solo lleva plástico en el marco, bajo el plato, bajo los pies del dosificador, en un travesaño y alrededor de los 4 agujeros para atornillarla a una tabla.'},
+  plato:{n:'Plato',c:0xeef2f0,x:[0,-30,30],t:'Ancho y bajo, con el rincón curvo para que no quede comida en la esquina. Se apoya en la base, centrado por el anillo, y se saca para lavarlo.'},
+  dosificador:{n:'Dosificador',c:0xd9651e,x:[0,35,70],t:'Cámara del rotor, rampa de 45°, patas y encaje de la tolva en una sola pieza, que también hace de estructura. Detrás lleva dos costillas con 4 agujeros para la bandeja. Todo es un prisma, por eso se imprime tumbado y sin soportes.'},
+  tapa_dosificador:{n:'Tapa del dosificador',c:0xe8935a,x:[-115,35,70],t:'Se quita con 8 tornillos para limpiar, sin desmontar la bandeja. Lleva el apoyo del rotor.'},
+  rotor:{n:'Rotor',c:0xe3b021,x:[-62,35,70],t:'6 álabes helicoidales: entran poco a poco en el borde de cierre y reducen los atascos. El agujero del eje es en D solo al fondo, así entra cualquier eje de 20 a 24 mm. Prisionero M3.'},
+  tolva:{n:'Tolva',c:0xa9d8d2,op:.5,x:[0,35,130],t:'Encaja en el dosificador y se levanta sin herramientas. Paredes de 60° como mínimo para que la comida baje sola. Se llena hasta 2 cm bajo la tapa, que es lo más cerca que mide el sensor.'},
+  tapa_tolva:{n:'Tapa de la tolva',c:0x2f7f76,x:[0,35,190],t:'Se apoya con un faldón interior. Lleva la ranura de las cápsulas del sensor, sus dos tornillos y una pestaña delantera para abrirla.'},
+  soporte_ultrasonido:{n:'Soporte del sensor',c:0x24594f,x:[0,35,222],t:'Se atornilla a la tapa con 2 M3×8 desde dentro, y el HC-SR04 se fija a él con 4 M2×6 por los agujeros de sus esquinas. Deja las cápsulas a ras de la cara inferior de la tapa, el conector mirando hacia atrás y un hueco para el cristal y otro para las soldaduras, que asoman por la cara de las cápsulas.'},
+  soporte_control:{n:'Bandeja de electrónica',c:0x7d8f98,x:[0,120,20],t:'Se atornilla con 4 M3×10 a las costillas traseras del dosificador. La Nucleo va de pie, con el USB hacia el lado del motor, y encima va tu protoboard de 400 puntos. Atornilla primero la bandeja, luego la Nucleo y por último el shield, que tapa los agujeros.'},
+  motor:{n:'Motor NEMA 17',c:0x83888d,me:.55,x:[85,35,70],t:'Se atornilla a la placa del dosificador con 4 M3×6. Sirve cualquier NEMA 17 de 34 a 48 mm, como el 17HS4401.'},
+  eje:{n:'Eje del motor',c:0xb6babd,me:.8,x:[85,35,70],oculto:true},
+  tornillos:{n:'Tornillos de la bandeja',c:0x9aa0a6,me:.6,x:[0,135,20],oculto:true},
+  ultrasonido:{n:'Sensor HC-SR04',c:0x2f6db5,x:[0,35,252],t:'Mide la distancia hasta la comida desde la tapa. Calibras la tolva llena y vacía, y el firmware lo pasa a porcentaje.'},
+  nucleo:{n:'Nucleo-L476RG',c:0xe6e8e3,x:[0,160,20],t:'La placa de la materia, de pie y mirando hacia atrás. Vista desde atrás, el USB queda a la izquierda.'},
+  shield:{n:'Multi Function Shield',c:0x2563a8,x:[0,195,20],t:'Display, LED, botones y zumbador. El bloque azul marca la altura máxima estimada.'},
+  driver:{n:'Protoboard y A4988',c:0x5a7d5a,x:[0,160,20],t:'Tu protoboard de 400 puntos, pegada con su adhesivo encima de la Nucleo. Lleva el A4988 cruzando el canal central, su condensador y el divisor del sensor. Pon los 12 V en un riel y los 3,3 V en otro, y marca el de 12 V.'},
+};
+
+const ORDEN = Object.keys(D.piezas);
+function ponerFicha(){
+  const f = INF.funcion, P = INF.parametros;
+  const T = PLAN ? {masa_g:PLAN.total.seccion.gramos,horas:PLAN.total.seccion.horas} : INF.totales;
+  const filas = [
+    ['Alto',fmt(P.alto_total)+' mm'],['Base',G.HUELLA],
+    ['Vuelca con',fmt(Math.min(...Object.values(INF.estabilidad.lleno.angulo_vuelco_grados)))+'° o '+fmt(INF.estabilidad.lleno.empuje_vuelco_arriba_N,1)+' N'],['Comida útil','~'+fmt(f.capacidad_comida_g)+' g'],
+    ['Dosis','~'+fmt(f.dosis_por_bolsillo_g,0)+' g por bolsillo'],['Porciones','~'+fmt(f.porciones)+' por llenado'],
+    ['Filamento','~'+fmt(T.masa_g)+' g'],['Impresión','~'+fmt(T.horas)+' h'],
+  ];
+  document.getElementById('datos').innerHTML = filas.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+  const hx = c => '#'+c.toString(16).padStart(6,'0');
+  const fila = id => {
+    const m = META[id];
+    const n = PLAN ? PLAN.secciones.findIndex(s=>s.piezas.includes(id)) : -1;
+    const cifra = n>=0 ? `sección ${n+1}` : '';
+    return `<li><button type="button" class="fila" data-pieza="${id}" aria-pressed="false"><span class="muestra" style="background:${hx(m.c)}"></span><span>${m.n}</span><span class="cifra">${cifra}</span></button></li>`;
+  };
+  const imp = ORDEN.filter(i=>D.piezas[i].grupo==='impresa');
+  const com = ORDEN.filter(i=>D.piezas[i].grupo==='comprada' && !META[i].oculto);
+  document.getElementById('lista-impresas').innerHTML = imp.map(fila).join('');
+  document.getElementById('lista-compradas').innerHTML = com.map(fila).join('');
+  if(PLAN){
+    document.getElementById('lista-placas').innerHTML = PLAN.secciones.map((s,i)=>`<li><button type="button" class="fila" data-placa="${i}" aria-pressed="false"><span class="numero">${i+1}</span><span>${s.nombre}</span><span class="cifra">${fmt(s.seccion.gramos)} g · ${fmt(s.seccion.horas,1)} h</span></button></li>`).join('');
+    document.getElementById('total').innerHTML = `<span>Total, ${PLAN.secciones.length} secciones</span><span>${fmt(T.masa_g)} g · ${fmt(T.horas,1)} h</span>`;
+    document.getElementById('comparacion').textContent = `Con balanza eran 17,5 h y 298 g; la versión grande tarda 48,7 h. Con el perfil de fábrica serían ${fmt(PLAN.total.fabrica.horas,1)} h, y en una máquina rápida tipo CoreXY, unas ${fmt(PLAN.total.rapida.horas)} h.`;
+  } else {
+    document.getElementById('plan').hidden = true;
+    document.querySelector('[data-vista=impresion]').hidden = true;
+  }
+  const H = INF.holguras_mm;
+  document.getElementById('comprobado').innerHTML = [
+    'Ninguna pieza se cruza con otra en su posición final, incluidas las compradas.',
+    'El rotor da la vuelta sin rozar la cámara ni la tapa, y sale por el lado al quitar la tapa.',
+    'La tapa del dosificador sale por el lado sin desmontar la bandeja, y la bandeja sale hacia atrás sin tocar nada.',
+    `El plato entra en su anillo con ${fmt(H['plato/anillo'],1)} mm de holgura y queda a ${fmt(H['plato/dosificador'])} mm del dosificador.`,
+    'Los 4 tornillos de la bandeja y los 2 del sensor tienen al menos 1 mm de pared alrededor.',
+    'Todo cabe en tu cama de 220 × 220 × 250 mm y se imprime sin soportes.',
+    'En cada sección, las piezas quedan a 5 mm o más entre sí y a 3 mm o más del borde de la cama.',
+    `Paredes de la tolva a ${fmt(Math.min(...Object.values(INF.tolva_grados)))}° o más y rampa a ${fmt(f.pendiente_rampa_grados)}°.`,
+  ].map(t=>`<li>${t}</li>`).join('');
+  document.getElementById('vuelco').textContent = fmt(INF.estabilidad.lleno.empuje_vuelco_arriba_N,1)+' N';
+  document.getElementById('vuelco-grados').textContent = fmt(Math.min(...Object.values(INF.estabilidad.lleno.angulo_vuelco_grados)))+'°';
+  document.getElementById('lectura-llena').textContent = fmt(f.sensor_lleno_mm)+' mm';
+  document.getElementById('lectura-vacia').textContent = fmt(f.sensor_cuello_mm)+' y '+fmt(f.sensor_rotor_mm)+' mm';
+}
+function ponerDetalle(id){
+  const el = document.getElementById('detalle');
+  if(!id){
+    el.innerHTML = `<h3>Elige una pieza</h3><p>Tócala en el modelo o en la lista para aislarla y ver para qué sirve y cómo se imprime.</p>`;
+    return;
+  }
+  const m = META[id], p = INF.piezas[id];
+  const extra = p ? `<p class="mono">${p.tamano_mm.map(x=>fmt(x,1)).join(' × ')} mm. ${p.orientacion[0].toUpperCase()+p.orientacion.slice(1)}.</p>` : `<p class="mono">No se imprime.</p>`;
+  el.innerHTML = `<h3>${m.n}</h3><p>${m.t}</p>${extra}`;
+}
+function ponerDetallePlaca(i){
+  const s = PLAN.secciones[i], el = document.getElementById('detalle');
+  el.innerHTML = `<h3>Sección ${i+1}: ${s.nombre}</h3><p>${s.por_que}</p>`+
+    `<p class="mono">Capa de ${fmt(s.capa,2)} mm, ${s.perimetros} perímetros, relleno del ${s.relleno.replace('%',' %')}. ${fmt(s.seccion.horas,1)} h y ${fmt(s.seccion.gramos)} g.</p>`+
+    `<p><strong>Al terminar:</strong> ${s.despues}</p><p class="mono">placas/${s.id}.3mf</p>`;
+}
+ponerFicha(); ponerDetalle(null);
+
+// ---------------- Escena ----------------
+const lienzo = document.getElementById('lienzo');
+const escenaEl = lienzo.parentElement;
+let render;
+try{
+  if(typeof THREE==='undefined') throw new Error('sin three');
+  render = new THREE.WebGLRenderer({canvas:lienzo,antialias:true,alpha:true});
+}catch(e){
+  document.getElementById('aviso-webgl').hidden = false;
+  document.querySelector('.mandos').hidden = true;
+  return;
+}
+render.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+render.localClippingEnabled = true;
+const escena = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(30,1,10,8000);
+cam.up.set(0,0,1);
+const ctl = new THREE.OrbitControls(cam,lienzo);
+ctl.enableDamping = true; ctl.dampingFactor = .12; ctl.minDistance = 120; ctl.maxDistance = 4000;
+escena.add(new THREE.HemisphereLight(0xffffff,0x8a97a0,.72));
+const l1 = new THREE.DirectionalLight(0xffffff,.62); l1.position.set(-.5,-1,1.3); escena.add(l1);
+const l2 = new THREE.DirectionalLight(0xffffff,.26); l2.position.set(1,.7,.5); escena.add(l2);
+
+const plano = new THREE.Plane(new THREE.Vector3(1,0,0),1e5);
+
+function b64(s,Tipo){
+  const bin = atob(s), n = bin.length, u = new Uint8Array(n);
+  for(let i=0;i<n;i++) u[i] = bin.charCodeAt(i);
+  return new Tipo(u.buffer);
+}
+// Normales con arista viva: suaviza curvas y respeta cantos.
+function geometria(v,t,cx,cy,cz){
+  const nt = t.length/3, fn = new Float32Array(nt*3), adj = new Array(v.length/3);
+  for(let f=0;f<nt;f++){
+    const a=t[3*f]*3,b=t[3*f+1]*3,c=t[3*f+2]*3;
+    const ux=v[b]-v[a],uy=v[b+1]-v[a+1],uz=v[b+2]-v[a+2],wx=v[c]-v[a],wy=v[c+1]-v[a+1],wz=v[c+2]-v[a+2];
+    let nx=uy*wz-uz*wy,ny=uz*wx-ux*wz,nz=ux*wy-uy*wx; const l=Math.hypot(nx,ny,nz)||1; nx/=l;ny/=l;nz/=l;
+    fn[3*f]=nx;fn[3*f+1]=ny;fn[3*f+2]=nz;
+    for(const q of [t[3*f],t[3*f+1],t[3*f+2]]) (adj[q]||(adj[q]=[])).push(f);
+  }
+  const pos=new Float32Array(nt*9), nor=new Float32Array(nt*9), COS=Math.cos(32*Math.PI/180);
+  for(let f=0;f<nt;f++) for(let k=0;k<3;k++){
+    const q=t[3*f+k]; const o=9*f+3*k;
+    pos[o]=v[3*q]-cx;pos[o+1]=v[3*q+1]-cy;pos[o+2]=v[3*q+2]-cz;
+    let x=0,y=0,z=0; const ax=fn[3*f],ay=fn[3*f+1],az=fn[3*f+2];
+    for(const g of adj[q]){ const bx=fn[3*g],by=fn[3*g+1],bz=fn[3*g+2]; if(ax*bx+ay*by+az*bz>COS){x+=bx;y+=by;z+=bz;} }
+    const l=Math.hypot(x,y,z)||1; nor[o]=x/l;nor[o+1]=y/l;nor[o+2]=z/l;
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  g.setAttribute('normal',new THREE.BufferAttribute(nor,3));
+  return g;
+}
+
+const ROTOR_REPOSO = -14*Math.PI/180;
+const grupos = {};
+const pulsables = [];
+for(const id of ORDEN){
+  const m = META[id], dat = D.piezas[id];
+  const pivota = id==='rotor'||id==='eje';
+  const cy = pivota?G.Y_R:0, cz = pivota?G.Z_R:0;
+  const geo = geometria(b64(dat.v,Float32Array),b64(dat.i,Uint32Array),0,cy,cz);
+  const op = m.op||1;
+  const mat = new THREE.MeshStandardMaterial({color:m.c,roughness:m.me?.42:.62,metalness:m.me||0,transparent:op<1,opacity:op,depthWrite:op>=1,clippingPlanes:[plano]});
+  const dorso = new THREE.MeshBasicMaterial({color:new THREE.Color(m.c).multiplyScalar(.38),side:THREE.BackSide,clippingPlanes:[plano]});
+  const frente = new THREE.Mesh(geo,mat), atras = new THREE.Mesh(geo,dorso);
+  atras.visible = false;
+  const gr = new THREE.Group(); gr.add(frente,atras);
+  gr.userData = {id,base:[0,cy,cz],mat,dorso,atras,frente,opBase:op};
+  if(pivota) gr.rotation.x = ROTOR_REPOSO;
+  frente.userData.id = id;
+  gr.position.set(0,cy,cz);
+  escena.add(gr); grupos[id]=gr; pulsables.push(frente);
+}
+
+// ---------------- Comida en la tolva y lectura del sensor ----------------
+const NIV = INF.nivel, VMAX = NIV.cm3[NIV.cm3.length-1], DOSIS = INF.funcion.bolsillo_cm3;
+const TAN_HAZ = Math.tan(15*Math.PI/180);
+let volumen = VMAX, porciones = 0, rellenada = false;
+const planoNivel = new THREE.Plane(new THREE.Vector3(0,0,-1),G.Z_LLENADO);
+const comida = new THREE.Group();
+{
+  const geo = geometria(b64(D.comida.v,Float32Array),b64(D.comida.i,Uint32Array),0,0,0);
+  comida.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x8a5a2b,roughness:.9,clippingPlanes:[plano,planoNivel]})),
+             new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0x6b4422,side:THREE.BackSide,clippingPlanes:[plano,planoNivel]})));
+  escena.add(comida);
+}
+const haz = new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({color:0x0b6b68,transparent:true,opacity:.2,depthWrite:false,side:THREE.DoubleSide,clippingPlanes:[plano]}));
+haz.rotation.x = Math.PI/2;
+escena.add(haz);
+function nivelDe(v){
+  const z = NIV.z, c = NIV.cm3;
+  if(v<=c[0]) return z[0];
+  for(let i=1;i<c.length;i++) if(v<=c[i]) return z[i-1]+(z[i]-z[i-1])*(v-c[i-1])/Math.max(1e-6,c[i]-c[i-1]);
+  return z[z.length-1];
+}
+function pintarNivel(){
+  const nivel = nivelDe(volumen), dz = grupos.tolva.position.z;
+  comida.position.copy(grupos.tolva.position);
+  planoNivel.constant = nivel+dz;
+  const ver = vista!=='impresion' && (!seleccion||['tolva','ultrasonido','soporte_ultrasonido','tapa_tolva'].includes(seleccion));
+  comida.visible = ver;
+  haz.visible = ver && explosion<.02;
+  const h = Math.max(1,G.Z_US_CARA-nivel), r0 = G.US_CAPSULA_D/2;
+  haz.geometry.dispose();
+  haz.geometry = new THREE.CylinderGeometry(r0,r0+h*TAN_HAZ,h,48,1,true);
+  haz.position.set(0,G.Y_R,G.Z_US_CARA-h/2);
+  const c = document.getElementById('contador');
+  c.hidden = vista==='impresion';
+  const pct = Math.round(100*volumen/VMAX);
+  c.textContent = (rellenada?'Tolva rellenada. ':'')+`Tolva al ${fmt(pct)} %: el sensor lee ${fmt(G.Z_US_CARA-nivel)} mm.`+
+    (porciones?` ${fmt(porciones)} ${porciones===1?'porción servida':'porciones servidas'}.`:'')+' Animación ilustrativa.';
+  pedir();
+}
+
+// Rejilla de 50 mm sobre el suelo
+let rejilla = null;
+function ponerRejilla(){
+  const col = getComputedStyle(document.documentElement).getPropertyValue('--rejilla').trim()||'#888';
+  if(rejilla){ escena.remove(rejilla); rejilla.geometry.dispose(); rejilla.material.dispose(); }
+  rejilla = new THREE.GridHelper(1200,24,col,col);
+  rejilla.rotation.x = Math.PI/2; rejilla.position.z = -31;
+  rejilla.visible = vista!=='impresion';
+  escena.add(rejilla);
+  haz.material.color.set(getComputedStyle(document.documentElement).getPropertyValue('--acento').trim()||'#0b6b68');
+  pedir();
+}
+
+// ---------------- Vistas ----------------
+const VISTAS = {
+  montado:{exp:0,dir:[.62,-.74,.36],dist:900,tgt:[15,45,120]},
+  detras:{exp:0,dir:[.5,.82,.32],dist:860,tgt:[12,60,118]},
+  despiece:{exp:1,dir:[.8,-.5,.32],dist:1550,tgt:[40,110,200]},
+  corte:{exp:0,dir:[-1,.03,.07],dist:720,tgt:[0,45,125]},
+  impresion:{exp:0,dir:[.5,-.78,.62],dist:1020,tgt:[0,0,70]},
+};
+let vista = 'montado', explosion = 0, animando = null, seleccion = null, necesita = true;
+const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function pedir(){ necesita = true; }
+ctl.addEventListener('change',pedir);
+
+function colocarExplosion(t){
+  explosion = t;
+  for(const id of ORDEN){
+    const g = grupos[id], x = META[id].x, b = g.userData.base;
+    g.position.set(b[0]+x[0]*t,b[1]+x[1]*t,b[2]+x[2]*t);
+  }
+  pintarNivel();
+}
+function factorAncho(){
+  const a = escenaEl.clientWidth/Math.max(1,escenaEl.clientHeight);
+  return Math.max(1,.9/a);
+}
+function destino(nombre){
+  const v = VISTAS[nombre], n = Math.hypot(...v.dir), d = v.dist*factorAncho()/n;
+  return {pos:new THREE.Vector3(v.tgt[0]+v.dir[0]*d,v.tgt[1]+v.dir[1]*d,v.tgt[2]+v.dir[2]*d),tgt:new THREE.Vector3(...v.tgt),exp:v.exp};
+}
+function aplicarCorte(){
+  const on = vista==='corte';
+  document.getElementById('ctl-corte').hidden = !on;
+  const x = Number(document.getElementById('corte-x').value);
+  document.getElementById('corte-val').textContent = fmt(x)+' mm';
+  plano.constant = on ? -x : 1e5;
+  for(const id of ORDEN){
+    grupos[id].userData.atras.visible = on;
+  }
+  aplicarOpacidad();
+  pedir();
+}
+function aplicarOpacidad(){
+  for(const id of ORDEN){
+    const u = grupos[id].userData;
+    let op = (vista==='corte')?1:u.opBase;
+    if(seleccion && seleccion!==id && !(seleccion==='motor'&&id==='eje') && !(seleccion==='soporte_control'&&id==='tornillos')) op = .1;
+    const tr = op<1;
+    if(u.mat.transparent!==tr){u.mat.transparent=tr;u.mat.needsUpdate=true;}
+    u.mat.opacity = op; u.mat.depthWrite = !tr;
+    u.dorso.visible = !seleccion||seleccion===id;
+  }
+  pintarNivel();
+}
+// ---------------- Placas de impresion ----------------
+const placas = [];
+let placaActual = 0;
+const cama = new THREE.Group();
+{
+  const lamina = new THREE.Mesh(new THREE.BoxGeometry(220,220,2),new THREE.MeshStandardMaterial({color:0xb08a3c,roughness:.7}));
+  lamina.position.z = -1;
+  const caja3d = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(220,220,250)),new THREE.LineBasicMaterial({color:0x8a97a0,transparent:true,opacity:.55}));
+  caja3d.position.z = 125;
+  cama.add(lamina,caja3d); cama.visible = false; escena.add(cama);
+}
+function crearPlaca(i){
+  if(placas[i]) return placas[i];
+  const gr = new THREE.Group(); gr.position.set(-110,-110,0);
+  const s = PLAN.secciones[i];
+  for(const [nombre,dat] of Object.entries(s.mallas)){
+    const geo = geometria(b64(dat.v,Float32Array),b64(dat.i,Uint32Array),0,0,0);
+    gr.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:META[nombre].c,roughness:.62})));
+  }
+  gr.visible = false; escena.add(gr); placas[i] = gr;
+  return gr;
+}
+function pintarVista(){
+  const imp = vista==='impresion';
+  const compradas = document.getElementById('ver-compradas').checked;
+  for(const id of ORDEN) grupos[id].visible = !imp && (D.piezas[id].grupo!=='comprada'||compradas);
+  kib.visible = !imp; cama.visible = imp;
+  if(rejilla) rejilla.visible = !imp;
+  document.querySelector('.casilla').hidden = imp;
+  document.getElementById('leyenda').textContent = (imp?'Cama de 220 × 220 × 250 mm.':'Cuadrícula de 50 mm.')+' Arrastra para girar, rueda para acercar.';
+  if(PLAN){ placas.forEach(g=>{ if(g) g.visible=false; }); if(imp) crearPlaca(placaActual).visible = true; }
+  document.querySelectorAll('.fila[data-placa]').forEach(b=>b.setAttribute('aria-pressed',String(imp&&Number(b.dataset.placa)===placaActual)));
+  if(imp) ponerDetallePlaca(placaActual); else if(!seleccion) ponerDetalle(null);
+  pintarNivel();
+}
+function mostrarPlaca(i){
+  placaActual = i;
+  if(vista!=='impresion') irA('impresion'); else pintarVista();
+}
+function irA(nombre,instant){
+  if(!VISTAS[nombre]||(nombre==='impresion'&&!PLAN)) nombre='montado';
+  if(nombre==='impresion'&&seleccion) seleccionar(seleccion);
+  vista = nombre;
+  document.querySelectorAll('[data-vista]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.vista===nombre)));
+  if(location.hash!=='#'+nombre){ try{history.replaceState(null,'','#'+nombre);}catch(e){} }
+  aplicarCorte();
+  pintarVista();
+  const d = destino(nombre);
+  if(instant||reducido){
+    cam.position.copy(d.pos); ctl.target.copy(d.tgt); colocarExplosion(d.exp); ctl.update(); animando=null; pedir(); return;
+  }
+  animando = {t0:performance.now(),dur:850,p0:cam.position.clone(),q0:ctl.target.clone(),e0:explosion,d};
+}
+document.querySelectorAll('[data-vista]').forEach(b=>b.addEventListener('click',()=>irA(b.dataset.vista)));
+document.getElementById('corte-x').addEventListener('input',aplicarCorte);
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1); if(VISTAS[h]&&h!==vista) irA(h);});
+
+document.getElementById('ver-compradas').addEventListener('change',e=>{
+  pintarVista();
+});
+
+// ---------------- Seleccion ----------------
+function seleccionar(id){
+  seleccion = (seleccion===id)?null:id;
+  document.querySelectorAll('.fila').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pieza===seleccion)));
+  ponerDetalle(seleccion);
+  aplicarOpacidad();
+}
+document.querySelector('.panel').addEventListener('click',e=>{
+  const b = e.target.closest('.fila'); if(!b) return;
+  if(b.dataset.placa!==undefined){ mostrarPlaca(Number(b.dataset.placa)); return; }
+  if(vista==='impresion') irA('montado');
+  seleccionar(b.dataset.pieza);
+});
+const ray = new THREE.Raycaster(), puntero = new THREE.Vector2();
+let abajo = null;
+lienzo.addEventListener('pointerdown',e=>{abajo=[e.clientX,e.clientY];});
+lienzo.addEventListener('pointerup',e=>{
+  if(!abajo) return;
+  if(vista==='impresion'){ abajo=null; return; }
+  const mov = Math.hypot(e.clientX-abajo[0],e.clientY-abajo[1]); abajo=null;
+  if(mov>5) return;
+  const r = lienzo.getBoundingClientRect();
+  puntero.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+  ray.setFromCamera(puntero,cam);
+  const hits = ray.intersectObjects(pulsables.filter(m=>m.parent.visible),false)
+    .filter(h=>vista!=='corte'||h.point.x>=-plano.constant);
+  if(hits.length){ let id = hits[0].object.userData.id; if(id==='eje') id='motor'; if(id==='tornillos') id='soporte_control'; seleccionar(id); }
+  else if(seleccion) seleccionar(seleccion);
+});
+
+// ---------------- Porcion de comida ----------------
+const MAX = 260;
+const kib = new THREE.InstancedMesh(new THREE.SphereGeometry(5,12,9),new THREE.MeshStandardMaterial({color:0x8a5a2b,roughness:.88,clippingPlanes:[plano]}),MAX);
+kib.count = 0; kib.frustumCulled = false; escena.add(kib);
+const aux = new THREE.Object3D();
+let cayendo = null, enPlato = [], gramos = 0;
+const yb=G.Y_B, zb=G.Z_B, yl=G.Y_LABIO, zl=G.Z_LABIO;
+const nFloorY=-Math.SQRT1_2, nFloorZ=Math.SQRT1_2;
+const T_ROTOR=1.15, T_CAIDA=.26, T_RAMPA=.6, T_VUELO=.34;
+const suave = u => u<0?0:u>1?1:u*u*(3-2*u);
+function rutaGrano(k,t){
+  const phi0=k.phi;
+  if(t<T_ROTOR){
+    const f=(phi0+60*suave(t/T_ROTOR))*Math.PI/180;
+    return [G.Y_R-k.r*Math.sin(f),G.Z_R+k.r*Math.cos(f)];
+  }
+  const f1=(phi0+60)*Math.PI/180, p1=[G.Y_R-k.r*Math.sin(f1),G.Z_R+k.r*Math.cos(f1)];
+  const sInicio=.16+.1*k.a;
+  const yS=yb+(yl-yb)*sInicio+nFloorY*6, zS=zb+(zl-zb)*sInicio+nFloorZ*6;
+  let u=t-T_ROTOR;
+  if(u<T_CAIDA){ const q=(u/T_CAIDA); return [p1[0]+(yS-p1[0])*q,p1[1]+(zS-p1[1])*q*q]; }
+  u-=T_CAIDA;
+  if(u<T_RAMPA){ const q=u/T_RAMPA, s=sInicio+(1-sInicio)*q*q; return [yb+(yl-yb)*s+nFloorY*6,zb+(zl-zb)*s+nFloorZ*6]; }
+  u-=T_RAMPA;
+  const q=Math.min(1,u/T_VUELO), y0=yl+nFloorY*6, z0=zl+nFloorZ*6;
+  return [y0+(k.ly-y0)*q,z0+(k.lz-z0)*q*q];
+}
+const T_TOTAL=T_ROTOR+T_CAIDA+T_RAMPA+T_VUELO;
+function pintarGranos(ahora){
+  let n=0;
+  const poner=(x,y,z,g)=>{aux.position.set(x,y,z);aux.rotation.set(g,g*1.7,g*.6);aux.scale.set(1,.82,.72);aux.updateMatrix();kib.setMatrixAt(n++,aux.matrix);};
+  for(const g of enPlato) poner(g.x,g.ly,g.lz,g.g);
+  if(cayendo){
+    const t=(ahora-cayendo.t0)/1000;
+    for(const k of cayendo.granos){
+      const tk=Math.max(0,t-(k.d));
+      const p=rutaGrano(k,Math.min(tk,T_TOTAL));
+      poner(k.x,p[0],p[1],k.g+tk*2);
+    }
+    grupos.rotor.rotation.x = cayendo.th0+Math.PI/3*suave(t/T_ROTOR);
+    grupos.eje.rotation.x = grupos.rotor.rotation.x;
+    if(t>T_TOTAL+.35){
+      enPlato.push(...cayendo.granos);
+      gramos += INF.funcion.dosis_por_bolsillo_g;
+      volumen = Math.max(0,volumen-DOSIS); porciones++; rellenada = false;
+      pintarNivel();
+      cayendo=null;
+    }
+  }
+  kib.count=n; kib.instanceMatrix.needsUpdate=true; pedir();
+}
+const pilaZ = () => 3.6+Math.min(10,enPlato.length*.09);
+function dispensar(){
+  if(cayendo) return;
+  if(seleccion) seleccionar(seleccion);
+  if(vista!=='corte'){ irA('corte'); }
+  if(enPlato.length+12>MAX||gramos>=40){ enPlato=[]; gramos=0; }
+  if(volumen<DOSIS){ volumen=VMAX; porciones=0; rellenada=true; pintarNivel(); }
+  const granos=[];
+  for(let i=0;i<8;i++){
+    const a=Math.random();
+    granos.push({a,phi:84+22*Math.random(),r:G.R_ROTOR*(.52+.3*Math.random()),x:3+15*Math.random(),
+      d:.02*i+.04*Math.random(),ly:G.Y_PLATO+26-38*Math.random(),lz:G.Z_FONDO+pilaZ()+3*Math.random(),g:Math.random()*6});
+  }
+  cayendo={t0:performance.now()+(vista==='corte'&&animando?760:0),th0:grupos.rotor.rotation.x,granos};
+}
+document.getElementById('dispensar').addEventListener('click',dispensar);
+
+// ---------------- Bucle ----------------
+function ajustar(){
+  const w=escenaEl.clientWidth,h=escenaEl.clientHeight;
+  render.setSize(w,h,false); cam.aspect=w/Math.max(1,h); cam.updateProjectionMatrix(); pedir();
+}
+new ResizeObserver(ajustar).observe(escenaEl);
+new MutationObserver(ponerRejilla).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',ponerRejilla);
+
+function ciclo(ahora){
+  requestAnimationFrame(ciclo);
+  if(animando){
+    const u=Math.min(1,(ahora-animando.t0)/animando.dur), e=suave(u), d=animando.d;
+    cam.position.lerpVectors(animando.p0,d.pos,e);
+    ctl.target.lerpVectors(animando.q0,d.tgt,e);
+    colocarExplosion(animando.e0+(d.exp-animando.e0)*e);
+    if(u>=1) animando=null;
+    pedir();
+  }
+  if(cayendo) pintarGranos(Math.max(ahora,cayendo.t0));
+  ctl.update();
+  if(necesita){ necesita=false; render.render(escena,cam); }
+}
+ajustar(); ponerRejilla();
+const inicial = location.hash.slice(1);
+irA(VISTAS[inicial]?inicial:'montado',true);
+requestAnimationFrame(ciclo);
+})();
+</script>

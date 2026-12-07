@@ -1,0 +1,488 @@
+% Generado por generar_anexos.py a partir de las cabeceras de src/. No editar a mano.
+
+\apicapa{Capa BSP}
+\apimodulo{Reloj, tick y E/S del shield}{bsp/bsp.h}{Capa BSP: reloj del sistema, base de tiempo y E/S simples del shield.}
+\apitipos{\texttt{BSP\_Led\_t}: LED del Multi Function Shield (todos activos en bajo); \texttt{BSP\_Button\_t}: Botones del Multi Function Shield (activos en bajo, con pull-up); \texttt{BSP\_ResetCause\_t}: Causa del ultimo reinicio, leida de RCC\_CSR en BSP\_Init().}
+\apifirma{void BSP\_Init(void);}
+\apitexto{Arranca la HAL, sube el reloj a 80 MHz y deja el shield en reposo. Orden: HAL\_Init() (SysTick a 1 ms con el MSI de 4 MHz), GPIO del shield (zumbador callado y LED apagados antes que nada) y reloj MSI 4 MHz $\rightarrow$ PLL $\rightarrow$ 80 MHz. La HAL rehace el SysTick para la nueva frecuencia.}
+\apiitem{Nota}{Debe ser lo primero en main(): los drivers calculan sus divisores con HAL\_RCC\_GetPCLK1Freq() y necesitan el reloj definitivo.}
+\apiitem{Nota}{Si el PLL no arranca, el sistema sigue a 4 MHz (los drivers se adaptan porque leen la frecuencia real del RCC).}
+\apifirma{uint32\_t BSP\_GetTick(void);}
+\apitexto{Milisegundos desde el arranque (SysTick).}
+\apiitem{Devuelve}{Contador de 32 bits sin signo; desborda a los \textasciitilde{}49,7 dias.}
+\apiitem{Nota}{Comparar siempre restando sin signo: \texttt{(uint32\_t)(now - t0) \textgreater{}= T}. Asi la comparacion sigue siendo correcta tras el desborde.}
+\apifirma{void BSP\_Led\_Set(BSP\_Led\_t led, bool on);}
+\apitexto{Enciende o apaga un LED del shield.}
+\apiparam{led}{entrada}{LED a cambiar; los valores fuera de rango se ignoran.}
+\apiparam{on}{entrada}{true = encendido (el pin baja), false = apagado.}
+\apiitem{Nota}{Escritura atomica por BSRR; se puede llamar desde cualquier contexto.}
+\apifirma{void BSP\_Buzzer\_Set(bool on);}
+\apitexto{Hace sonar o calla el zumbador activo del shield (PB3, activo en bajo).}
+\apiparam{on}{entrada}{true = suena.}
+\apifirma{bool BSP\_Button\_IsPressed(BSP\_Button\_t btn);}
+\apitexto{Lectura cruda de un boton, sin antirrebote.}
+\apiparam{btn}{entrada}{Boton a leer.}
+\apiitem{Devuelve}{true mientras el boton esta pulsado (el pin lee 0); false si \texttt{btn} esta fuera de rango.}
+\apiitem{Ver}{DRV\_Buttons\_Update() para el antirrebote y los eventos.}
+\apifirma{void BSP\_Instr\_High(void);}
+\apitexto{Pone en alto el pin de instrumentacion (PA6, D12).}
+\apiitem{Nota}{main() lo sube al empezar cada vuelta del superloop y lo baja al terminarla: en el analizador logico se ve la duracion de una vuelta.}
+\apifirma{void BSP\_Instr\_Low(void);}
+\apitexto{Pone en bajo el pin de instrumentacion (PA6, D12).}
+\apiitem{Ver}{BSP\_Instr\_High()}
+\apifirma{BSP\_ResetCause\_t BSP\_GetResetCause(void);}
+\apitexto{Causa del ultimo reinicio.}
+\apiitem{Devuelve}{La causa con mas prioridad entre las banderas de RCC\_CSR que BSP\_Init() guardo antes de borrarlas (watchdog \textgreater{} software \textgreater{} encendido \textgreater{} pin).}
+\apifirma{const char *BSP\_ResetCauseText(BSP\_ResetCause\_t cause);}
+\apitexto{Texto corto de una causa de reinicio, para el registro.}
+\apiparam{cause}{entrada}{Causa devuelta por BSP\_GetResetCause().}
+\apiitem{Devuelve}{Cadena constante en espanol, sin tildes.}
+\apifirma{void BSP\_Watchdog\_Start(uint32\_t timeout\_ms);}
+\apitexto{Arranca el watchdog independiente (IWDG) con el LSI de 32 kHz. Prescaler 32: una cuenta por milisegundo. Si nadie llama a BSP\_Watchdog\_Kick() en \texttt{timeout\_ms}, el micro se reinicia y en el siguiente arranque BSP\_GetResetCause() devuelve BSP\_RESET\_IWDG.}
+\apiparam{timeout\_ms}{entrada}{Tiempo maximo sin refresco, 1..4096 ms. El LSI varia entre 29,5 y 34 kHz: el tiempo real puede desviarse hasta un 8 \%.}
+\apiitem{Atenci\'on}{Una vez arrancado no se puede parar hasta el siguiente reset.}
+\apiitem{Nota}{Se congela mientras el depurador detiene el nucleo (DBGMCU), asi que un punto de ruptura no provoca un reinicio.}
+\apiitem{Nota}{La HAL espera a que el IWDG acepte el prescaler y la recarga (unos pocos ciclos del LSI, menos de 1 ms). Se llama una vez, antes del superloop.}
+\apifirma{void BSP\_Watchdog\_Kick(void);}
+\apitexto{Refresca el watchdog. main() lo llama al final de cada vuelta del superloop.}
+\apiitem{Nota}{Sin efecto si el watchdog no se arranco.}
+
+\apicapa{Capa DRV}
+\apimodulo{Motor paso a paso (A4988 + TIM2)}{drv/drv\_stepper.h}{Driver del A4988: pasos por hardware con TIM2 y rampa trapezoidal.}
+\apifirma{void DRV\_Stepper\_Init(void);}
+\apitexto{Configura TIM2, STEP, DIR y EN, con el driver apagado (EN alto).}
+\apiitem{Requisito}{BSP\_Init() ya subio el reloj: el prescaler se calcula con PCLK1.}
+\apiitem{Despu\'es}{Timer parado, salida STEP en bajo, interrupcion de TIM2 habilitada.}
+\apifirma{void DRV\_Stepper\_SetProfile(uint32\_t start\_sps, uint32\_t max\_sps, uint32\_t accel\_sps);}
+\apitexto{Cambia el perfil de velocidad; se aplica en el siguiente movimiento.}
+\apiparam{start\_sps}{entrada}{Velocidad inicial y final, en pasos/s (minimo 20).}
+\apiparam{max\_sps}{entrada}{Velocidad de crucero, en pasos/s (maximo 20000).}
+\apiparam{accel\_sps}{entrada}{Cuanto sube la velocidad en cada paso, en pasos/s.}
+\apiitem{Nota}{Los valores se recortan a los limites del driver y max\_sps nunca queda por debajo de start\_sps.}
+\apifirma{void DRV\_Stepper\_Enable(bool on);}
+\apitexto{Activa o libera las bobinas del motor (pin EN del A4988).}
+\apiparam{on}{entrada}{true = EN bajo, bobinas con corriente y par de retencion.}
+\apiitem{Nota}{Con el motor quieto conviene apagarlo: no se calienta ni zumba.}
+\apifirma{bool DRV\_Stepper\_Move(int32\_t steps);}
+\apitexto{Arranca un movimiento de \texttt{steps} pasos y vuelve sin esperar. Fija DIR, carga el periodo de los dos primeros pasos y pone en marcha TIM2. El resto lo hace la interrupcion de TIM2, que para el timer al dar el ultimo paso.}
+\apiparam{steps}{entrada}{Pasos a dar: positivo = DIR alto, negativo = DIR bajo.}
+\apiitem{\texttt{true}}{Movimiento aceptado (o \texttt{steps} igual a 0: no hay nada que hacer).}
+\apiitem{\texttt{false}}{Ya hay un movimiento en curso; no se cambia nada.}
+\apiitem{Requisito}{DRV\_Stepper\_Init(); el driver habilitado con DRV\_Stepper\_Enable(true).}
+\apiitem{Nota}{No bloquea. Contexto: superloop.}
+\apifirma{bool DRV\_Stepper\_IsBusy(void);}
+\apitexto{Indica si queda movimiento en curso.}
+\apiitem{Devuelve}{true mientras quedan pasos por dar.}
+\apiitem{Nota}{Lo actualiza la interrupcion de TIM2 (variable volatile).}
+\apifirma{void DRV\_Stepper\_Stop(void);}
+\apitexto{Para el motor en seco.}
+\apiitem{Nota}{Con el contador en 0 la salida STEP queda baja. No desactiva EN.}
+\apiitem{Atenci\'on}{A velocidad alta un paro brusco puede hacer perder pasos.}
+\apifirma{uint32\_t DRV\_Stepper\_StepsDone(void);}
+\apitexto{Pasos completados en el ultimo movimiento.}
+\apiitem{Devuelve}{Numero de pasos que ya genero TIM2 (sirve para diagnostico por SWD).}
+\apifirma{uint32\_t DRV\_Stepper\_RateFor(uint32\_t done, uint32\_t total, uint32\_t start\_sps, uint32\_t max\_sps, uint32\_t accel\_sps);}
+\apitexto{Velocidad que toca en el paso \texttt{done} de un movimiento de \texttt{total} pasos. Rampa trapezoidal simetrica: sube \texttt{accel\_sps} por cada paso desde el inicio y baja igual al acercarse al final, sin pasar de \texttt{max\_sps}.}
+\apiparam{done}{entrada}{Pasos ya dados.}
+\apiparam{total}{entrada}{Pasos del movimiento completo.}
+\apiparam{start\_sps}{entrada}{Velocidad en los extremos, pasos/s.}
+\apiparam{max\_sps}{entrada}{Velocidad maxima, pasos/s.}
+\apiparam{accel\_sps}{entrada}{Incremento por paso, pasos/s.}
+\apiitem{Devuelve}{Velocidad en pasos/s.}
+\apiitem{Nota}{Funcion pura (drv\_stepper\_ramp.c): se prueba en el PC.}
+
+\apimodulo{Ultrasonido (HC-SR04 + TIM3)}{drv/drv\_ultrasonic.h}{Driver del HC-SR04 con TIM3: disparo y medida por hardware.}
+\apitipos{\texttt{DRV\_Ultra\_Status\_t}: Resultado de DRV\_Ultra\_GetSample().}
+\apifirma{void DRV\_Ultra\_Init(void);}
+\apitexto{Configura pines y TIM3 y arranca la medida continua.}
+\apiitem{Requisito}{BSP\_Init(): el prescaler se calcula con PCLK1.}
+\apiitem{Despu\'es}{El sensor se dispara solo cada DRV\_ULTRA\_PERIOD\_MS.}
+\apifirma{DRV\_Ultra\_Status\_t DRV\_Ultra\_GetSample(uint16\_t *mm);}
+\apitexto{Entrega la ultima muestra, si llego una nueva desde la llamada anterior.}
+\apiparam{mm}{salida}{Distancia en mm; solo se escribe si el resultado es DRV\_ULTRA\_OK. Puede ser NULL.}
+\apiitem{Devuelve}{DRV\_ULTRA\_NONE si no hay periodo nuevo, DRV\_ULTRA\_OK con medida o DRV\_ULTRA\_NO\_ECHO si el periodo termino sin eco.}
+\apiitem{Nota}{Copia los datos de la ISR en una seccion critica de tres lecturas. Contexto: superloop.}
+\apifirma{uint16\_t DRV\_Ultra\_UsToMm(uint32\_t echo\_us);}
+\apitexto{Convierte el ancho del eco en distancia: d = t * v / 2.}
+\apiparam{echo\_us}{entrada}{Ancho del pulso ECHO en microsegundos.}
+\apiitem{Devuelve}{Distancia en mm, con v = 343 m/s (aire a 20 grados C).}
+\apiitem{Nota}{Funcion pura: se prueba en el PC.}
+
+\apimodulo{Pantalla OLED (SSD1306 + I2C1)}{drv/drv\_oled.h}{Driver de la OLED SSD1306 de 128 x 64 por I2C, sin bloquear.}
+\apifirma{void DRV\_OLED\_Init(void);}
+\apitexto{Comprueba las lineas del bus, configura I2C1 y arranca la FSM.}
+\apiitem{Nota}{No espera a la pantalla: la inicializacion la hace DRV\_OLED\_Update() 100 ms despues. El resultado de la prueba de lineas sale por el log.}
+\apifirma{void DRV\_OLED\_Update(uint32\_t now);}
+\apitexto{Avanza la FSM: inicializacion de la pantalla y envio de paginas.}
+\apiparam{now}{entrada}{Tick actual en ms.}
+\apiitem{Nota}{Una transicion por llamada; nunca espera al bus. Contexto: superloop.}
+\apifirma{bool DRV\_OLED\_IsOnline(void);}
+\apitexto{Indica si la pantalla respondio a la inicializacion.}
+\apiitem{Devuelve}{true si la OLED esta en linea.}
+\apifirma{void DRV\_OLED\_Clear(void);}
+\apitexto{Pone a negro todo el framebuffer (no envia nada).}
+\apifirma{void DRV\_OLED\_Pixel(int16\_t x, int16\_t y, bool on);}
+\apitexto{Enciende o apaga un pixel del framebuffer.}
+\apiparam{x}{entrada}{Columna.}
+\apiparam{y}{entrada}{Fila.}
+\apiparam{on}{entrada}{true = encendido.}
+\apifirma{void DRV\_OLED\_FillRect(int16\_t x, int16\_t y, int16\_t w, int16\_t h, bool on);}
+\apitexto{Rellena un rectangulo.}
+\apiparam{x,y}{entrada}{Esquina superior izquierda.}
+\apiparam{w,h}{entrada}{Ancho y alto en pixeles.}
+\apiparam{on}{entrada}{true = encendido.}
+\apifirma{void DRV\_OLED\_Rect(int16\_t x, int16\_t y, int16\_t w, int16\_t h);}
+\apitexto{Dibuja el contorno de un rectangulo de 1 px.}
+\apiparam{x,y}{entrada}{Esquina superior izquierda.}
+\apiparam{w,h}{entrada}{Ancho y alto en pixeles.}
+\apifirma{void DRV\_OLED\_InvertRect(int16\_t x, int16\_t y, int16\_t w, int16\_t h);}
+\apitexto{Invierte los pixeles de un rectangulo (resaltado de menus).}
+\apiparam{x,y}{entrada}{Esquina superior izquierda.}
+\apiparam{w,h}{entrada}{Ancho y alto en pixeles.}
+\apifirma{int16\_t DRV\_OLED\_Text(int16\_t x, int16\_t y, const char *s, uint8\_t scale);}
+\apitexto{Escribe texto con la fuente de 5 x 7.}
+\apiparam{x,y}{entrada}{Esquina superior izquierda del primer caracter.}
+\apiparam{s}{entrada}{Cadena terminada en '\textbackslash{}\textbackslash{}0' (ASCII 0x20..0x7E).}
+\apiparam{scale}{entrada}{Escala entera (1 = 6 x 8 px por caracter).}
+\apiitem{Devuelve}{Ancho dibujado en pixeles.}
+\apifirma{int16\_t DRV\_OLED\_TextWidth(const char *s, uint8\_t scale);}
+\apitexto{Ancho que ocuparia un texto, sin dibujarlo.}
+\apiparam{s}{entrada}{Cadena terminada en '\textbackslash{}\textbackslash{}0'.}
+\apiparam{scale}{entrada}{Escala entera.}
+\apiitem{Devuelve}{Ancho en pixeles.}
+\apifirma{void DRV\_OLED\_Present(void);}
+\apitexto{Marca el framebuffer como listo para enviarse.}
+\apiitem{Nota}{El envio lo hace DRV\_OLED\_Update(), solo de las paginas que cambiaron.}
+
+\apimodulo{Reloj de tiempo real}{drv/drv\_rtc.h}{Reloj de tiempo real interno con el cristal de 32,768 kHz (LSE).}
+\apitipos{\texttt{DRV\_RTC\_Time\_t}: Hora leida del RTC.}
+\apifirma{void DRV\_RTC\_Init(void);}
+\apitexto{Reutiliza el RTC si ya cuenta (reset en caliente); si no, enciende el LSE.}
+\apiitem{Nota}{No espera al cristal: el arranque lo sigue DRV\_RTC\_Update().}
+\apifirma{void DRV\_RTC\_Update(uint32\_t now);}
+\apitexto{Avanza la FSM de arranque del oscilador (LSE, o LSI tras 3 s).}
+\apiparam{now}{entrada}{Tick actual en ms.}
+\apiitem{Nota}{En estado READY no hace nada. Contexto: superloop.}
+\apifirma{bool DRV\_RTC\_IsReady(void);}
+\apitexto{Indica si el RTC ya esta contando.}
+\apiitem{Devuelve}{true en estado READY.}
+\apifirma{bool DRV\_RTC\_IsTimeValid(void);}
+\apitexto{Indica si la hora se ajusto desde el ultimo corte de alimentacion.}
+\apiitem{Devuelve}{true si el registro de respaldo DR0 tiene la firma de hora valida.}
+\apifirma{bool DRV\_RTC\_IsPrecise(void);}
+\apitexto{Indica la fuente del RTC.}
+\apiitem{Devuelve}{true con el cristal LSE; false con el LSI (unos +-3 \%, puede desviarse decenas de minutos al dia).}
+\apifirma{bool DRV\_RTC\_Get(DRV\_RTC\_Time\_t *t);}
+\apitexto{Lee la hora actual.}
+\apiparam{t}{salida}{Hora leida (no puede ser NULL).}
+\apiitem{\texttt{true}}{Lectura correcta.}
+\apiitem{\texttt{false}}{El RTC aun no esta listo o la HAL fallo.}
+\apifirma{bool DRV\_RTC\_SetTime(uint8\_t hour, uint8\_t minute);}
+\apitexto{Pone la hora (segundos a 0) y la marca como valida.}
+\apiparam{hour}{entrada}{0..23.}
+\apiparam{minute}{entrada}{0..59.}
+\apiitem{\texttt{true}}{Hora ajustada.}
+\apiitem{\texttt{false}}{RTC no listo o valores fuera de rango.}
+
+\apimodulo{Persistencia en flash}{drv/drv\_store.h}{Guarda un bloque de configuracion en la ultima pagina de la flash.}
+\apitipos{\texttt{DRV\_Store\_Result\_t}: Estado de la ultima escritura.}
+\apifirma{void DRV\_Store\_Init(void);}
+\apitexto{Comprueba el tamano de la flash y habilita su interrupcion.}
+\apiitem{Nota}{En una variante sin 1 MB de flash el modulo se desactiva solo: Load y Save devuelven false y los ajustes viven en RAM.}
+\apifirma{bool DRV\_Store\_Load(void *dst, uint32\_t size);}
+\apitexto{Copia el bloque guardado en \texttt{dst} si firma, tamano y CRC coinciden.}
+\apiparam{dst}{salida}{Destino (no puede ser NULL).}
+\apiparam{size}{entrada}{Bytes esperados; debe ser el mismo tamano que se guardo.}
+\apiitem{\texttt{true}}{Bloque valido copiado.}
+\apiitem{\texttt{false}}{Pagina borrada, de otro tamano o corrupta; \texttt{dst} no se toca.}
+\apifirma{bool DRV\_Store\_Save(const void *src, uint32\_t size);}
+\apitexto{Prepara la imagen del bloque y arranca el borrado. Vuelve enseguida.}
+\apiparam{src}{entrada}{Datos a guardar; se copian, el llamador puede cambiarlos despues.}
+\apiparam{size}{entrada}{Bytes, hasta DRV\_STORE\_MAX\_SIZE.}
+\apiitem{\texttt{true}}{Escritura en marcha: seguirla con DRV\_Store\_Result().}
+\apiitem{\texttt{false}}{Ocupado, flash no disponible o parametros invalidos.}
+\apifirma{void DRV\_Store\_Update(uint32\_t now);}
+\apitexto{FSM de borrado, programacion y verificacion: una operacion por llamada.}
+\apiparam{now}{entrada}{Tick actual en ms (vigila un tiempo maximo de 100 ms por operacion).}
+\apiitem{Nota}{Contexto: superloop. Las callbacks de la HAL solo levantan banderas.}
+\apifirma{DRV\_Store\_Result\_t DRV\_Store\_Result(void);}
+\apitexto{Resultado de la ultima escritura.}
+\apiitem{Devuelve}{Estado actual (ver DRV\_Store\_Result\_t).}
+\apifirma{uint32\_t DRV\_Store\_Crc32(const void *data, uint32\_t size);}
+\apitexto{CRC-32 (polinomio reflejado 0xEDB88320, el de Ethernet y ZIP).}
+\apiparam{data}{entrada}{Datos.}
+\apiparam{size}{entrada}{Bytes.}
+\apiitem{Devuelve}{CRC final (complementado), igual que zlib crc32().}
+\apiitem{Nota}{Funcion pura: se prueba en el PC.}
+
+\apimodulo{Botones con antirrebote}{drv/drv\_buttons.h}{Antirrebote y eventos de los botones del shield.}
+\apitipos{\texttt{DRV\_BtnMode\_t}: Comportamiento de un boton; \texttt{DRV\_BtnEvtType\_t}: Tipo de evento de un boton; \texttt{DRV\_BtnEvent\_t}: Evento que entrega la cola.}
+\apifirma{void DRV\_Buttons\_Init(void);}
+\apitexto{Todos los botones sueltos, en modo TAP\_LONG y con la cola vacia.}
+\apifirma{void DRV\_Buttons\_SetMode(BSP\_Button\_t btn, DRV\_BtnMode\_t mode);}
+\apitexto{Elige el modo de un boton.}
+\apiparam{btn}{entrada}{Boton; fuera de rango se ignora.}
+\apiparam{mode}{entrada}{TAP\_LONG o REPEAT.}
+\apifirma{void DRV\_Buttons\_Update(uint32\_t now);}
+\apitexto{Muestrea los botones cada DRV\_BTN\_SAMPLE\_MS y genera eventos.}
+\apiparam{now}{entrada}{Tick actual en ms (BSP\_GetTick()).}
+\apiitem{Nota}{No bloquea; si no toca muestrear, vuelve enseguida. Contexto: superloop.}
+\apifirma{bool DRV\_Buttons\_GetEvent(DRV\_BtnEvent\_t *evt);}
+\apitexto{Saca el evento mas antiguo de la cola.}
+\apiparam{evt}{salida}{Evento extraido (no puede ser NULL).}
+\apiitem{\texttt{true}}{Habia un evento y se copio en \texttt{evt}.}
+\apiitem{\texttt{false}}{Cola vacia.}
+\apifirma{void DRV\_Buttons\_Flush(void);}
+\apitexto{Descarta los eventos pendientes (por ejemplo, al cambiar de pantalla).}
+
+\apimodulo{Zumbador}{drv/drv\_buzzer.h}{Patrones de pitido sin bloquear para el zumbador activo del shield.}
+\apifirma{void DRV\_Buzzer\_Init(void);}
+\apitexto{Zumbador callado y sin patron.}
+\apifirma{void DRV\_Buzzer\_Play(const uint16\_t *pattern, uint32\_t now);}
+\apitexto{Arranca un patron desde el principio; sustituye al que suene.}
+\apiparam{pattern}{entrada}{Duraciones en ms (posiciones pares suenan, impares callan), terminadas en 0. Debe seguir existiendo mientras suena: se usan arreglos const. NULL o vacio equivale a DRV\_Buzzer\_Stop().}
+\apiparam{now}{entrada}{Tick actual en ms.}
+\apifirma{void DRV\_Buzzer\_Stop(void);}
+\apitexto{Calla el zumbador y olvida el patron.}
+\apifirma{void DRV\_Buzzer\_Update(uint32\_t now);}
+\apitexto{Pasa al siguiente tramo del patron cuando vence el actual.}
+\apiparam{now}{entrada}{Tick actual en ms.}
+\apiitem{Nota}{No bloquea. Contexto: superloop.}
+\apifirma{bool DRV\_Buzzer\_IsPlaying(void);}
+\apitexto{Indica si hay un patron sonando.}
+\apiitem{Devuelve}{true hasta que el patron termina o se para.}
+
+\apimodulo{Display de 7 segmentos}{drv/drv\_display7.h}{Display de 4 digitos del shield (dos 74HC595), multiplexado sin bloquear.}
+\apifirma{void DRV\_Disp7\_Init(void);}
+\apitexto{Deja el display en blanco.}
+\apiitem{Requisito}{BSP\_Init() ya configuro los pines del 74HC595 como salidas.}
+\apifirma{void DRV\_Disp7\_Set(const uint8\_t seg[DRV\_DISP7\_DIGITS]);}
+\apitexto{Copia los 4 patrones que se van a mostrar.}
+\apiparam{seg}{entrada}{Patron de cada digito, de izquierda a derecha (activo en bajo).}
+\apifirma{uint8\_t DRV\_Disp7\_Digit(uint8\_t value);}
+\apitexto{Patron de segmentos de una cifra.}
+\apiparam{value}{entrada}{Cifra 0..9.}
+\apiitem{Devuelve}{Patron activo en bajo; un guion para valores fuera de rango.}
+\apifirma{void DRV\_Disp7\_Update(uint32\_t now);}
+\apitexto{Refresca el siguiente digito cada DRV\_DISP7\_DIGIT\_MS.}
+\apiparam{now}{entrada}{Tick actual en ms.}
+\apiitem{Nota}{Desplaza 16 bits por GPIO en unos 5 us; no es una espera. Contexto: superloop.}
+
+\apimodulo{Registro por puerto serie}{drv/drv\_log.h}{Registro de eventos por USART2 (puerto COM virtual del ST-LINK).}
+\apifirma{void DRV\_Log\_Init(uint32\_t baud);}
+\apitexto{Configura USART2 (PA2/PA3, 8N1) y su interrupcion.}
+\apiparam{baud}{entrada}{Velocidad en baudios (CFG\_LOG\_BAUD).}
+\apiitem{Requisito}{BSP\_Init(): la HAL calcula BRR con la frecuencia real de PCLK1.}
+\apifirma{void DRV\_Log\_Printf(const char *fmt, ...);}
+\apitexto{Formatea un mensaje al estilo printf y lo encola entero o no lo encola.}
+\apiparam{fmt}{entrada}{Cadena de formato; lineas de hasta 127 caracteres.}
+\apiitem{Nota}{No bloquea. Solo desde el superloop: la cola tiene un unico productor.}
+\apifirma{void DRV\_Log\_Update(void);}
+\apitexto{Si la UART esta libre, envia el tramo contiguo pendiente mas largo.}
+\apiitem{Nota}{Contexto: superloop. El fin de envio lo atiende la interrupcion.}
+\apifirma{uint32\_t DRV\_Log\_Dropped(void);}
+\apitexto{Mensajes descartados por cola llena desde el arranque.}
+\apiitem{Devuelve}{Contador de mensajes perdidos.}
+
+\apicapa{Capa APP}
+\apimodulo{Dosificador}{app/app\_feeder.h}{Dosificador: convierte porciones en bolsillos del rotor.}
+\apifirma{void APP\_Feeder\_Init(void);}
+\apitexto{Aplica el perfil del motor, apaga el driver y vacia la cola.}
+\apifirma{void APP\_Feeder\_Update(uint32\_t now);}
+\apitexto{Avanza la FSM del dosificador.}
+\apiparam{now}{entrada}{Tick actual en ms.}
+\apiitem{Nota}{Contexto: superloop. Nunca espera al motor: pregunta DRV\_Stepper\_IsBusy() en cada vuelta.}
+\apifirma{bool APP\_Feeder\_Request(uint8\_t portions);}
+\apitexto{Pide porciones; si ya esta sirviendo, se suman a la tanda en curso.}
+\apiparam{portions}{entrada}{Porciones a anadir (mayor que 0).}
+\apiitem{\texttt{true}}{Aceptadas.}
+\apiitem{\texttt{false}}{\texttt{portions} es 0 o la cola pasaria de CFG\_PENDING\_MAX.}
+\apifirma{void APP\_Feeder\_Cancel(void);}
+\apitexto{Cancela la tanda: termina el bolsillo en curso y vacia la cola.}
+\apiitem{Nota}{El bolsillo que se esta moviendo se completa para no desalinear el rotor.}
+\apifirma{bool APP\_Feeder\_IsBusy(void);}
+\apitexto{Indica si el dosificador esta trabajando o tiene pedidos.}
+\apiitem{Devuelve}{true fuera de IDLE o con porciones pendientes.}
+\apifirma{uint8\_t APP\_Feeder\_Pending(void);}
+\apitexto{Porciones que faltan por servir.}
+\apiitem{Devuelve}{0..CFG\_PENDING\_MAX}
+\apifirma{uint8\_t APP\_Feeder\_Capacity(void);}
+\apitexto{Porciones que aun caben en la cola.}
+\apiitem{Devuelve}{CFG\_PENDING\_MAX - pendientes}
+\apifirma{uint32\_t APP\_Feeder\_Served(void);}
+\apitexto{Porciones servidas desde el arranque.}
+\apiitem{Devuelve}{Contador acumulado}
+\apifirma{uint32\_t APP\_Feeder\_Faults(void);}
+\apitexto{Movimientos que no terminaron en CFG\_MOVE\_TIMEOUT\_MS.}
+\apiitem{Devuelve}{Contador de fallos desde el arranque.}
+\apiitem{Nota}{El motor es de lazo abierto: este contador detecta que el movimiento no termino (timer o driver), no un atasco mecanico.}
+\apifirma{uint32\_t APP\_Feeder\_StepsForPocket(uint8\_t phase);}
+\apitexto{Micropasos del bolsillo \texttt{phase}. 3200 / 6 = 533,3: se reparten 533, 533, 534, 533, 533, 534 para que cada vuelta sume exactamente 3200 y el rotor no se desfase.}
+\apiparam{phase}{entrada}{Bolsillo 0..5 (se toma modulo CFG\_ROTOR\_POCKETS).}
+\apiitem{Devuelve}{Micropasos de ese bolsillo.}
+\apiitem{Nota}{Funcion pura: se prueba en el PC.}
+
+\apimodulo{Horarios}{app/app\_schedule.h}{Dispara las comidas programadas una sola vez en su minuto.}
+\apitipos{\texttt{APP\_ScheduleMem\_t}: Memoria de disparos: evita repetir una comida en el mismo minuto.}
+\apifirma{void APP\_Schedule\_Init(void);}
+\apitexto{Olvida los disparos y espera al RTC.}
+\apifirma{void APP\_Schedule\_Update(uint32\_t now);}
+\apitexto{Comprueba los horarios contra la hora y pide las porciones al dosificador.}
+\apiparam{now}{entrada}{Tick actual en ms (no se usa: el tiempo lo da el RTC).}
+\apiitem{Nota}{Si las porciones no caben en la cola, se recortan en vez de perderse. Contexto: superloop.}
+\apifirma{uint8\_t APP\_Schedule\_Due(APP\_ScheduleMem\_t *mem, const APP\_Meal\_t meals[CFG\_MEAL\_COUNT], uint16\_t day\_key, uint16\_t minute\_of\_day, uint8\_t *portions);}
+\apitexto{Comidas que tocan ahora y aun no se sirvieron en este minuto.}
+\apiparam{mem}{entrada y salida}{Memoria de disparos; se marcan las que tocan.}
+\apiparam{meals}{entrada}{Las CFG\_MEAL\_COUNT comidas programadas.}
+\apiparam{day\_key}{entrada}{Clave del dia (APP\_Time\_t::day\_key).}
+\apiparam{minute\_of\_day}{entrada}{Minuto del dia, 0..1439.}
+\apiparam{portions}{salida}{Suma de porciones de las disparadas (max. 255). Puede ser NULL.}
+\apiitem{Devuelve}{Mascara de bits de las comidas disparadas (bit i = comida i).}
+\apiitem{Nota}{Funcion pura: se prueba en el PC.}
+\apifirma{void APP\_Schedule\_Prime(APP\_ScheduleMem\_t *mem, const APP\_Meal\_t meals[CFG\_MEAL\_COUNT], uint16\_t day\_key, uint16\_t minute\_of\_day);}
+\apitexto{Marca como servidas las que tocan ahora, sin servirlas.}
+\apiparam{mem}{entrada y salida}{Memoria de disparos.}
+\apiparam{meals}{entrada}{Comidas programadas.}
+\apiparam{day\_key}{entrada}{Clave del dia.}
+\apiparam{minute\_of\_day}{entrada}{Minuto del dia.}
+\apiitem{Nota}{Se usa tras un reset en caliente para no repetir la comida del minuto en curso.}
+\apifirma{bool APP\_Schedule\_Next(const APP\_Meal\_t meals[CFG\_MEAL\_COUNT], uint16\_t minute\_of\_day, uint8\_t *idx);}
+\apitexto{Proxima comida activa estrictamente despues de \texttt{minute\_of\_day}.}
+\apiparam{meals}{entrada}{Comidas programadas.}
+\apiparam{minute\_of\_day}{entrada}{Minuto actual (da la vuelta a medianoche).}
+\apiparam{idx}{salida}{Indice de la comida encontrada. Puede ser NULL.}
+\apiitem{\texttt{true}}{Hay al menos una comida activa.}
+\apiitem{\texttt{false}}{Ninguna comida activa.}
+\apiitem{Nota}{Funcion pura: se prueba en el PC.}
+
+\apimodulo{Nivel de la tolva}{app/app\_level.h}{Nivel de comida en la tolva a partir del HC-SR04.}
+\apifirma{void APP\_Level\_Init(void);}
+\apitexto{Ventana vacia y alarma apagada.}
+\apifirma{void APP\_Level\_Update(uint32\_t now);}
+\apitexto{Recoge la muestra nueva del driver, si la hay.}
+\apiparam{now}{entrada}{Tick actual en ms.}
+\apiitem{Nota}{Contexto: superloop.}
+\apifirma{void APP\_Level\_Push(uint32\_t now, DRV\_Ultra\_Status\_t status, uint16\_t mm);}
+\apitexto{Mete una lectura y recalcula mediana, porcentaje y alarma.}
+\apiparam{now}{entrada}{Tick de la lectura en ms.}
+\apiparam{status}{entrada}{Resultado del driver; solo DRV\_ULTRA\_OK cuenta.}
+\apiparam{mm}{entrada}{Distancia medida.}
+\apiitem{Nota}{Las lecturas fuera de [CFG\_LEVEL\_MIN\_VALID\_MM, CFG\_LEVEL\_MAX\_VALID\_MM] se ignoran. Es la entrada que usan las pruebas en el PC.}
+\apifirma{bool APP\_Level\_IsValid(void);}
+\apitexto{Indica si hay una lectura valida reciente.}
+\apiitem{Devuelve}{true si la ultima buena tiene menos de CFG\_LEVEL\_STALE\_MS.}
+\apifirma{uint16\_t APP\_Level\_Mm(void);}
+\apitexto{Distancia filtrada (mediana).}
+\apiitem{Devuelve}{mm desde el sensor hasta la comida}
+\apifirma{uint8\_t APP\_Level\_Percent(void);}
+\apitexto{Nivel de la tolva.}
+\apiitem{Devuelve}{0..100 \% segun la calibracion}
+\apifirma{bool APP\_Level\_IsLow(void);}
+\apitexto{Alarma de tolva baja, con histeresis.}
+\apiitem{Devuelve}{true si la lectura es valida y el nivel bajo de CFG\_LEVEL\_LOW\_PCT (y aun no ha subido de LOW + HYST).}
+\apifirma{uint16\_t APP\_Level\_Median(const uint16\_t *values, uint8\_t n);}
+\apitexto{Mediana de \texttt{n} valores (insercion sobre una copia).}
+\apiparam{values}{entrada}{Valores; no se modifican.}
+\apiparam{n}{entrada}{Cuantos; se recorta a CFG\_LEVEL\_MEDIAN\_N.}
+\apiitem{Devuelve}{Mediana (el central; con n par, el superior de los dos); 0 si n = 0.}
+\apiitem{Nota}{Funcion pura: se prueba en el PC.}
+\apifirma{uint8\_t APP\_Level\_ToPercent(uint16\_t mm, uint16\_t full\_mm, uint16\_t empty\_mm);}
+\apitexto{Pasa una distancia a porcentaje con una calibracion.}
+\apiparam{mm}{entrada}{Distancia medida.}
+\apiparam{full\_mm}{entrada}{Lectura con la tolva llena (100 \%).}
+\apiparam{empty\_mm}{entrada}{Lectura con la tolva vacia (0 \%).}
+\apiitem{Devuelve}{0..100, lineal y redondeado; 0 si la calibracion es imposible.}
+\apiitem{Nota}{Funcion pura: se prueba en el PC.}
+
+\apimodulo{Ajustes persistentes}{app/app\_settings.h}{Ajustes del usuario (comidas y calibracion) con guardado en flash.}
+\apitipos{\texttt{APP\_Meal\_t}: Una comida programada; \texttt{APP\_Settings\_t}: Todo lo que se guarda en la flash (36 bytes).}
+\apifirma{void APP\_Settings\_Init(void);}
+\apitexto{Carga los ajustes de la flash; si no hay o no son validos, los de fabrica.}
+\apifirma{void APP\_Settings\_Update(uint32\_t now);}
+\apitexto{Escribe la flash cuando los cambios llevan CFG\_SETTINGS\_SAVE\_DELAY\_MS quietos.}
+\apiparam{now}{entrada}{Tick actual en ms.}
+\apiitem{Nota}{Si la escritura falla se reintenta. Contexto: superloop.}
+\apifirma{const APP\_Settings\_t *APP\_Settings\_Get(void);}
+\apitexto{Ajustes en uso.}
+\apiitem{Devuelve}{Puntero a la copia en RAM (solo lectura, siempre valido).}
+\apifirma{bool APP\_Settings\_SetMeal(uint8\_t idx, const APP\_Meal\_t *meal, uint32\_t now);}
+\apitexto{Cambia una comida si es valida.}
+\apiparam{idx}{entrada}{Comida 0..CFG\_MEAL\_COUNT-1.}
+\apiparam{meal}{entrada}{Valores nuevos.}
+\apiparam{now}{entrada}{Tick actual (arranca la cuenta atras del guardado).}
+\apiitem{Devuelve}{true si se acepto; false si el indice o los valores no son validos.}
+\apifirma{bool APP\_Settings\_SetLevelCal(uint16\_t full\_mm, uint16\_t empty\_mm, uint32\_t now);}
+\apitexto{Guarda la calibracion de la tolva.}
+\apiparam{full\_mm}{entrada}{Lectura con la tolva llena.}
+\apiparam{empty\_mm}{entrada}{Lectura con la tolva vacia.}
+\apiparam{now}{entrada}{Tick actual.}
+\apiitem{Devuelve}{false si la vacia no esta al menos CFG\_LEVEL\_CAL\_MIN\_SPAN\_MM mas lejos que la llena o si alguna queda fuera de rango.}
+\apifirma{void APP\_Settings\_SetSound(bool on, uint32\_t now);}
+\apitexto{Activa o desactiva los sonidos.}
+\apiparam{on}{entrada}{true = sonido activo.}
+\apiparam{now}{entrada}{Tick actual.}
+\apifirma{bool APP\_Settings\_LoadedFromFlash(void);}
+\apitexto{Origen de los ajustes.}
+\apiitem{Devuelve}{true si se cargaron de la flash al arrancar}
+\apifirma{bool APP\_Settings\_SavePending(void);}
+\apitexto{Cambios sin escribir.}
+\apiitem{Devuelve}{true si hay un guardado pendiente o en curso}
+\apifirma{void APP\_Settings\_Defaults(APP\_Settings\_t *s);}
+\apitexto{Valores de fabrica: desayuno (07:00) y cena (19:00) de 4 porciones; el resto preparadas pero apagadas.}
+\apiparam{s}{salida}{Destino.}
+\apifirma{bool APP\_Settings\_IsValid(const APP\_Settings\_t *s);}
+\apitexto{Valida un bloque de ajustes completo.}
+\apiparam{s}{entrada}{Ajustes a comprobar (puede ser NULL).}
+\apiitem{Devuelve}{false si es de otra version o tiene algun valor fuera de rango.}
+\apifirma{bool APP\_Settings\_MealIsValid(const APP\_Meal\_t *m);}
+\apitexto{Valida una comida.}
+\apiparam{m}{entrada}{Comida a comprobar.}
+\apiitem{Devuelve}{true si todos sus campos estan en rango.}
+
+\apimodulo{Hora del dia}{app/app\_clock.h}{Hora del dia para la aplicacion, leida del RTC cada CFG\_CLOCK\_READ\_MS.}
+\apitipos{\texttt{APP\_Time\_t}: Copia de la hora que usan los demas modulos.}
+\apifirma{void APP\_Clock\_Init(void);}
+\apitexto{Marca la copia como no lista; la primera lectura es inmediata.}
+\apifirma{void APP\_Clock\_Update(uint32\_t now);}
+\apitexto{Refresca la copia de la hora cada CFG\_CLOCK\_READ\_MS.}
+\apiparam{now}{entrada}{Tick actual en ms.}
+\apiitem{Nota}{Contexto: superloop.}
+\apifirma{const APP\_Time\_t *APP\_Clock\_Now(void);}
+\apitexto{Ultima hora leida.}
+\apiitem{Devuelve}{Puntero a la copia interna (solo lectura, siempre valido).}
+\apifirma{uint16\_t APP\_Clock\_MinuteOfDay(void);}
+\apitexto{Minuto del dia de la ultima lectura.}
+\apiitem{Devuelve}{0..1439 (hour * 60 + minute).}
+\apifirma{bool APP\_Clock\_Set(uint8\_t hour, uint8\_t minute);}
+\apitexto{Ajusta la hora del RTC y fuerza una relectura en la siguiente vuelta.}
+\apiparam{hour}{entrada}{0..23.}
+\apiparam{minute}{entrada}{0..59.}
+\apiitem{Devuelve}{true si el RTC acepto la hora.}
+\apifirma{bool APP\_Clock\_IsPrecise(void);}
+\apitexto{Fuente del reloj.}
+\apiitem{Devuelve}{true con el cristal LSE; false con el LSI interno.}
+
+\apimodulo{Indicadores y sonidos}{app/app\_status.h}{Indicadores: LED del shield, sonidos y hora en el display de 7 segmentos.}
+\apitipos{\texttt{APP\_Sound\_t}: Sonidos de la aplicacion.}
+\apifirma{void APP\_Status\_Init(void);}
+\apitexto{Sin sonido pedido y alarma de tolva sin disparar.}
+\apifirma{void APP\_Status\_Update(uint32\_t now);}
+\apitexto{Actualiza LED, display y zumbador segun el estado de los demas modulos.}
+\apiparam{now}{entrada}{Tick actual en ms.}
+\apiitem{Nota}{Contexto: superloop.}
+\apifirma{void APP\_Status\_Sound(APP\_Sound\_t sound);}
+\apitexto{Pide un sonido; se toca en la siguiente vuelta si el sonido esta activo.}
+\apiparam{sound}{entrada}{Sonido; uno nuevo sustituye al pedido anterior.}
+
+\apimodulo{Interfaz de usuario}{app/app\_ui.h}{Interfaz en la OLED: pantalla de inicio y menu para programar las comidas.}
+\apitipos{\texttt{APP\_UiScreen\_t}: Estados de la interfaz (pantallas), expuestos para las pruebas.}
+\apifirma{void APP\_UI\_Init(void);}
+\apitexto{Configura los modos de los botones y muestra la pantalla de inicio.}
+\apifirma{void APP\_UI\_Update(uint32\_t now);}
+\apitexto{Atiende teclas, tiempos y redibujo de la pantalla.}
+\apiparam{now}{entrada}{Tick actual en ms.}
+\apiitem{Nota}{Dibujar no espera a la OLED: DRV\_OLED envia despues solo lo que cambio. Contexto: superloop.}
+\apifirma{APP\_UiScreen\_t APP\_UI\_Screen(void);}
+\apitexto{Pantalla actual.}
+\apiitem{Devuelve}{Estado de la FSM de la interfaz}
+

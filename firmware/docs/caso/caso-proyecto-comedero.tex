@@ -1,0 +1,404 @@
+% ============================================================
+%  CASO DE PROYECTO: comedero automatico para gatos (firmware STM32)
+%  Joshua Marin Castrillon. Compila con pdflatex (tambien en Overleaf:
+%  sube este .tex y la carpeta figuras/).
+%  Paginas 1-2: el caso. Pagina 3: anexo con el diagrama de conexiones.
+% ============================================================
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands]{babel}
+\usepackage[top=0.95cm,bottom=0.8cm,left=1.35cm,right=1.35cm]{geometry}
+\usepackage{helvet}
+\usepackage[scaled=0.84]{beramono}
+\usepackage{xcolor}
+\usepackage{marvosym}
+\usepackage{fontawesome5}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{colortbl}
+\usepackage[letterspace=90]{microtype}
+\usepackage{tikz}
+\usetikzlibrary{babel,calc,arrows.meta,decorations.pathmorphing}
+\usepackage[most]{tcolorbox}
+\usepackage{qrcode}
+\usepackage{amssymb}
+
+\renewcommand{\familydefault}{\sfdefault}
+\setlength{\parindent}{0pt}
+\pagestyle{empty}
+
+% ============================================================
+%  PALETA A "azul sereno", la misma del CV v2
+% ============================================================
+\definecolor{cvnavy}{RGB}{31,59,92}
+\definecolor{cvamber}{RGB}{91,132,177}
+\definecolor{maintext}{RGB}{28,30,33}
+\definecolor{softgray}{RGB}{112,116,122}
+\definecolor{stripbg}{RGB}{238,243,248}
+\definecolor{cvkw}{RGB}{47,94,142}
+\definecolor{linea}{RGB}{212,221,231}
+% Colores del diagrama de conexiones
+\definecolor{v33}{RGB}{176,58,46}
+\definecolor{v5}{RGB}{125,60,152}
+\definecolor{v12}{RGB}{123,36,28}
+\definecolor{tierra}{RGB}{50,52,56}
+\definecolor{bobina}{RGB}{88,92,98}
+
+% ============================================================
+%  DATOS VARIABLES
+%  Con \def y no con \newcommand: \ifx contra \empty necesita macros cortas.
+% ============================================================
+\def\correo{josmarinca@unal.edu.co}
+\def\telefono{+57 300 203 0948}
+\def\fotocomedero{foto-comedero.jpg}  % sube la foto con este nombre y sustituye al render
+\def\repourl{}                         % p. ej. github.com/josh0827/comedero-firmware (vacio = no sale)
+
+% ============================================================
+%  ESTILOS
+% ============================================================
+\newcommand{\kw}[1]{{\color{cvkw}#1}}
+\newcommand{\mono}[1]{{\ttfamily #1}}
+\newcommand{\cuerpo}{\fontsize{8.9pt}{11.4pt}\selectfont\color{maintext}}
+\newcommand{\textotarjeta}{\fontsize{8.4pt}{10.7pt}\selectfont\color{maintext}\raggedright}
+\newcommand{\chico}{\fontsize{7.5pt}{9.3pt}\selectfont}
+
+\newcommand{\seccion}[1]{%
+  \par\vspace{7pt}%
+  {\fontsize{10.5pt}{12pt}\selectfont\bfseries\color{cvnavy}\textls[90]{\MakeUppercase{#1}}}%
+  \par\vspace{2.5pt}%
+  {\color{cvamber}\rule{\linewidth}{1pt}}%
+  \par\vspace{4pt}%
+}
+\newcommand{\subtitulo}[1]{{\fontsize{9.4pt}{11pt}\selectfont\bfseries\color{cvnavy}#1}\par\vspace{2.5pt}}
+
+\newcommand{\chip}[1]{\tikz[baseline=(c.base)]\node[fill=stripbg,rounded corners=2pt,inner xsep=3.4pt,inner ysep=2.1pt,font=\fontsize{7.5pt}{9pt}\selectfont\color{cvkw}](c){\strut#1};}
+
+\newcommand{\numero}[1]{\tikz[baseline=-0.62ex]\node[circle,fill=cvnavy,text=white,inner sep=0pt,minimum size=3.3mm,font=\fontsize{5.9pt}{5.9pt}\selectfont\bfseries]{#1};}
+\newcommand{\marca}[3]{\node[circle,fill=cvnavy,draw=white,line width=0.9pt,text=white,inner sep=0pt,minimum size=4.4mm,font=\fontsize{6.8pt}{6.8pt}\selectfont\bfseries] at (#1,#2) {#3};}
+
+\setlist[itemize]{leftmargin=1.15em,itemsep=2.2pt,topsep=3pt,partopsep=0pt,parsep=0pt,
+  label={\color{cvamber}\scriptsize$\blacktriangleright$}}
+
+\tcbset{
+  cifra/.style={colback=stripbg,colframe=stripbg,boxrule=0pt,arc=2pt,
+    left=4.5pt,right=3pt,top=4.5pt,bottom=4.5pt},
+  tarjeta/.style={colback=white,colframe=linea,boxrule=0.6pt,arc=2pt,
+    left=5.5pt,right=5.5pt,top=4pt,bottom=4.5pt,fontupper=\textotarjeta},
+  nota/.style={colback=stripbg,colframe=stripbg,boxrule=0pt,arc=2pt,
+    borderline west={2pt}{0pt}{cvamber},left=7pt,right=6pt,top=4.5pt,bottom=4.5pt,fontupper=\cuerpo},
+}
+\newcommand{\cifra}[2]{%
+  \begin{tcolorbox}[cifra]\raggedright%
+    {\fontsize{15pt}{17pt}\selectfont\bfseries\color{cvnavy}#1}\par\vspace{2.5pt}%
+    {\fontsize{7.1pt}{8.7pt}\selectfont\color{maintext}#2}%
+  \end{tcolorbox}}
+
+\newcommand{\cabecerainterior}{%
+  {\fontsize{7.6pt}{9pt}\selectfont\color{softgray}Caso de proyecto \enspace·\enspace Comedero autom\'atico para gatos\hfill Joshua Mar\'in Castrill\'on}\par
+  \vspace{2pt}{\color{linea}\rule{\linewidth}{0.6pt}}\par\vspace{1pt}}
+
+\begin{document}
+
+% ============================================================
+%  PAGINA 1: QUE ES Y QUE CONSIGUE
+% ============================================================
+\begin{minipage}[b]{0.56\linewidth}
+{\fontsize{17pt}{19pt}\selectfont\bfseries\color{cvnavy} Joshua Mar\'in Castrill\'on}\\[2pt]
+{\fontsize{10pt}{12pt}\selectfont\bfseries\color{cvamber} Estudiante de Ingenier\'ia Electr\'onica}
+\end{minipage}%
+\hfill
+\begin{minipage}[b]{0.43\linewidth}\raggedleft
+{\fontsize{8.3pt}{11pt}\selectfont\color{maintext}%
+\textcolor{cvamber}{\MVAt}\enspace \correo \quad
+\textcolor{cvamber}{\Mobilefone}\enspace \telefono\\
+\textcolor{cvamber}{\faGithub}\enspace \href{https://github.com/josh0827}{github.com/josh0827} \quad
+\textcolor{cvamber}{\faLinkedinIn}\enspace \href{https://www.linkedin.com/in/joshua-mar\%C3\%ADn-castrill\%C3\%B3n-1b464b410/}{linkedin.com/in/joshua-marin-castrillon}}
+\end{minipage}
+
+\vspace{4pt}
+{\color{cvnavy}\rule{\linewidth}{1.6pt}}
+
+\vspace{9pt}
+{\fontsize{8.4pt}{10pt}\selectfont\bfseries\color{cvamber}\textls[150]{CASO DE PROYECTO \enspace·\enspace FIRMWARE EMBEBIDO}}\par
+\vspace{3pt}
+{\fontsize{22pt}{25pt}\selectfont\bfseries\color{cvnavy} Comedero autom\'atico para gatos}\par
+\vspace{5pt}
+{\fontsize{10.5pt}{13.5pt}\selectfont\color{maintext} Firmware en C para un STM32 que sirve la comida a su hora, vigila el nivel de la tolva y se configura desde una pantalla OLED.}\par
+\vspace{3pt}
+{\fontsize{8.3pt}{10.5pt}\selectfont\itshape\color{softgray} Proyecto final de Estructuras Computacionales \enspace·\enspace Universidad Nacional de Colombia, sede Manizales \enspace·\enspace noviembre de 2026}\par
+\vspace{6pt}
+\chip{STM32L476RG}\hspace{2.5pt}\chip{Cortex-M4}\hspace{2.5pt}\chip{C}\hspace{2.5pt}\chip{STM32 HAL}\hspace{2.5pt}\chip{PlatformIO}\hspace{2.5pt}\chip{Timers: PWM y captura}\hspace{2.5pt}\chip{I2C}\hspace{2.5pt}\chip{UART}\hspace{2.5pt}\chip{RTC}\hspace{2.5pt}\chip{Flash}\hspace{2.5pt}\chip{SWD}
+
+\vspace{4pt}
+% ---------- Bloque principal: texto + imagen ----------
+\begin{minipage}[t]{0.575\linewidth}
+\vspace{0pt}
+\seccion{El proyecto}
+{\cuerpo
+Un comedero que da de comer al gato a sus horas aunque no haya nadie en casa. La comida baja de la tolva a un rotor helicoidal de seis bolsillos: cada sexto de vuelta del motor paso a paso deja caer una porci\'on en el plato. Un sensor ultras\'onico en la tapa mide cu\'anta comida queda.
+\par}
+
+\vspace{7pt}
+\subtitulo{Qu\'e hace el firmware}
+{\cuerpo
+\begin{itemize}
+  \item Sirve hasta \kw{6 comidas al d\'ia}, de 1 a 20 porciones cada una.
+  \item Mide el nivel de la tolva y avisa cuando queda poca.
+  \item Se programa con tres botones y una \kw{pantalla OLED}; la hora se ve en un display de 7 segmentos.
+  \item Guarda horarios y calibraci\'on en la \kw{flash}, as\'i sobreviven a un reinicio.
+\end{itemize}
+\par}
+
+\vspace{6pt}
+\begin{tcolorbox}[nota]
+{\bfseries\color{cvnavy}Mi papel.} Propuse el proyecto y fij\'e los requisitos, con las reglas de dise\~no de la materia: nada bloqueante, capas separadas y tick sin signo. Eleg\'i y compr\'e los componentes, cable\'e la electr\'onica y la puse en marcha en el laboratorio, donde encontr\'e y correg\'i los fallos de montaje. El c\'odigo se escribi\'o con un asistente de IA a partir de esos requisitos; yo lo integr\'e con el hardware y lo valid\'e en la placa.
+\end{tcolorbox}
+\end{minipage}%
+\hfill
+\begin{minipage}[t]{0.39\linewidth}
+\vspace{0pt}
+\IfFileExists{\fotocomedero}{%
+  \includegraphics[width=\linewidth]{\fotocomedero}\par\vspace{3pt}
+  {\chico\color{softgray}Prototipo montado.}%
+}{%
+  \begin{tikzpicture}
+    \node[anchor=south west,inner sep=0] (img) at (0,0) {\includegraphics[width=\linewidth]{figuras/render-comedero-frente.png}};
+    \begin{scope}[x={(img.south east)},y={(img.north west)}]
+      \marca{0.56}{0.950}{1}
+      \marca{0.64}{0.790}{2}
+      \marca{0.50}{0.460}{3}
+      \marca{0.81}{0.520}{4}
+      \marca{0.815}{0.355}{5}
+      \marca{0.34}{0.150}{6}
+    \end{scope}
+  \end{tikzpicture}\par\vspace{3pt}
+  {\fontsize{7pt}{9.6pt}\selectfont\color{maintext}%
+  \setlength{\tabcolsep}{0pt}%
+  \begin{tabular}{@{}l@{\hspace{10pt}}l@{}}
+  \numero{1}\,\,Sensor HC-SR04 & \numero{4}\,\,Motor NEMA 17\\
+  \numero{2}\,\,Tolva & \numero{5}\,\,Electr\'onica, detr\'as\\
+  \numero{3}\,\,Dosificador con el rotor & \numero{6}\,\,Plato
+  \end{tabular}\par
+  \vspace{2pt}{\color{softgray}Modelo 3D del prototipo; las piezas se imprimieron en 3D.}}%
+}
+\end{minipage}
+
+% ---------- Cifras ----------
+\vspace{8pt}
+\begin{tcbraster}[raster columns=6,raster equal height,raster column skip=3.5pt]
+\cifra{80 MHz}{Cortex-M4; reloj subido por PLL desde el MSI de 4\,MHz}
+\cifra{0}{retardos bloqueantes en el bucle principal}
+\cifra{28 / 28}{pruebas autom\'aticas de la l\'ogica, en el PC}
+\cifra{300 / 300}{ecos del ultrasonido sin p\'erdidas; desviaci\'on de 2\,mm}
+\cifra{3200}{micropasos exactos por vuelta: el rotor no deriva}
+\cifra{30 KB}{de flash (de 1\,MB) y 4,3\,KB de RAM}
+\end{tcbraster}
+
+% ---------- Arquitectura ----------
+\seccion{Arquitectura}
+\begin{tikzpicture}[x=1mm,y=1mm,
+  caja/.style={draw=cvnavy!45,line width=0.5pt,fill=white,rounded corners=1.5pt,align=center,
+    inner sep=1.4pt,minimum height=9.6mm,font=\fontsize{7.2pt}{8.4pt}\selectfont\color{maintext}},
+  sub/.style={font=\fontsize{6.1pt}{7.2pt}\selectfont\color{softgray}},
+  bus/.style={cvamber,line width=0.85pt},
+  etq/.style={font=\fontsize{6.1pt}{7.1pt}\selectfont\color{cvkw},align=center,inner sep=0.8pt},
+  doble/.style={{Stealth[length=1.5mm,width=1.3mm]}-{Stealth[length=1.5mm,width=1.3mm]}},
+  ida/.style={-{Stealth[length=1.5mm,width=1.3mm]}},
+  titulo/.style={anchor=west,font=\fontsize{7pt}{8pt}\selectfont\bfseries\color{softgray}},
+  capa/.style={anchor=west,font=\fontsize{6.7pt}{8pt}\selectfont\ttfamily\color{maintext}},
+  nota/.style={anchor=west,font=\fontsize{6.1pt}{7.2pt}\selectfont\color{softgray}},
+  pest/.style={font=\fontsize{7pt}{8pt}\selectfont\bfseries\color{white}}]
+  % ---- Hardware ----
+  \node[titulo] at (0,61) {\textls[120]{HARDWARE}};
+  \node[caja,fill=cvnavy,draw=cvnavy,text=white,minimum width=28mm,minimum height=15mm] (mcu) at (46,30)
+    {{\fontsize{8pt}{9.5pt}\selectfont\bfseries NUCLEO-L476RG}\\[1pt]{\fontsize{6.4pt}{7.6pt}\selectfont Cortex-M4 a 80\,MHz}};
+  \node[caja,minimum width=21mm] (us) at (11.5,50) {\textbf{HC-SR04}\\{\fontsize{6.1pt}{7.2pt}\selectfont nivel de la tolva}};
+  \node[caja,minimum width=21mm] (oled) at (80.5,50) {\textbf{OLED SSD1306}\\{\fontsize{6.1pt}{7.2pt}\selectfont men\'u y horarios}};
+  \node[caja,minimum width=21mm] (drv) at (11.5,30) {\textbf{A4988 + NEMA 17}\\{\fontsize{6.1pt}{7.2pt}\selectfont mueve el rotor}};
+  \node[caja,minimum width=21mm] (pc) at (80.5,30) {\textbf{ST-LINK (USB)}\\{\fontsize{6.1pt}{7.2pt}\selectfont grabar, SWD y log}};
+  \node[caja,minimum width=40mm] (sh) at (46,8) {\textbf{Multi Function Shield}\\{\fontsize{6.1pt}{7.2pt}\selectfont 3 botones, 4 LED, zumbador, 7 segmentos}};
+  \draw[bus,doble] (us.east) -- (38,50) -- (38,37.5);
+  \node[etq,anchor=south] at (30,50.4) {TIM3: TRIG y ECHO};
+  \draw[bus,doble] (oled.west) -- (54,50) -- (54,37.5);
+  \node[etq,anchor=south] at (62,50.4) {I2C1, 400\,kHz};
+  \draw[bus,ida] (mcu.west) -- (drv.east);
+  \node[etq,anchor=south] at (27,30.4) {TIM2};
+  \node[etq,anchor=north] at (27,29.6) {STEP};
+  \draw[bus,doble] (mcu.east) -- (pc.west);
+  \node[etq,anchor=south] at (65.5,30.4) {USB};
+  \draw[bus,doble] (mcu.south) -- (sh.north);
+  \node[etq,anchor=west] at (46.8,17.6) {GPIO};
+  % ---- separador ----
+  \draw[linea,line width=0.6pt] (95,0) -- (95,62);
+  % ---- Firmware por capas ----
+  \node[titulo] at (100,61) {\textls[120]{FIRMWARE POR CAPAS}};
+  \fill[cvkw!9,rounded corners=1.3pt] (100,44) rectangle (183,58);
+  \fill[cvkw,rounded corners=1.3pt] (100,44) rectangle (110,58);
+  \node[pest] at (105,51) {APP};
+  \node[capa] at (112,54.6) {ui · schedule · feeder · level};
+  \node[capa] at (112,51.2) {clock · status · settings};
+  \node[nota] at (112,47.3) {l\'ogica pura: no incluye la HAL, se compila y se prueba en el PC};
+  \fill[cvamber!14,rounded corners=1.3pt] (100,28) rectangle (183,42);
+  \fill[cvamber,rounded corners=1.3pt] (100,28) rectangle (110,42);
+  \node[pest] at (105,35) {DRV};
+  \node[capa] at (112,38.6) {stepper · ultrasonic · oled · rtc · store};
+  \node[capa] at (112,35.2) {buttons · buzzer · display7 · log};
+  \node[nota] at (112,31.3) {un driver por perif\'erico; lo lento va por interrupci\'on};
+  \fill[cvnavy!9,rounded corners=1.3pt] (100,16) rectangle (183,26);
+  \fill[cvnavy,rounded corners=1.3pt] (100,16) rectangle (110,26);
+  \node[pest] at (105,21) {BSP};
+  \node[capa] at (112,22.8) {bsp.c · bsp\_pins.h};
+  \node[nota] at (112,19) {reloj a 80\,MHz, SysTick de 1\,ms y el \'unico archivo con pines};
+  \fill[softgray!14,rounded corners=1.3pt] (100,9.5) rectangle (183,14);
+  \node[font=\fontsize{6.2pt}{7pt}\selectfont\color{softgray}] at (141.5,11.75) {HAL de ST y registros del STM32L476};
+  \node[anchor=west,text width=82mm,align=left,font=\fontsize{6.4pt}{7.8pt}\selectfont\color{maintext}] at (100,3.6)
+    {\mono{main()} inicializa y entra al superloop: en cada vuelta llama al \mono{Update(now)} de cada m\'aquina de estados, todas con el mismo \mono{now}.};
+\end{tikzpicture}
+
+\newpage
+% ============================================================
+%  PAGINA 2: COMO SE RESOLVIO
+% ============================================================
+\cabecerainterior
+\seccion{Cuatro decisiones de dise\~no}
+
+\begin{tcolorbox}[tarjeta]
+\begin{minipage}[c]{0.49\linewidth}
+\subtitulo{1. Los timers hacen el trabajo; la CPU no espera}
+TIM2 genera los pasos del motor por PWM: cada periodo es un paso y su interrupci\'on carga el periodo del siguiente (rampa de 400 a 1600 pasos/s). En \kw{PWM modo 2} el pulso cae al final del periodo, as\'i que al parar el timer tras el \'ultimo paso no se escapa medio pulso. TIM3, con un solo contador a 1\,MHz, dispara el HC-SR04 por su canal 2 y \kw{captura los dos flancos del eco} por el canal 1. La CPU solo recoge el resultado.
+\end{minipage}%
+\hfill
+\begin{minipage}[c]{0.48\linewidth}
+\centering
+\begin{tikzpicture}[x=1mm,y=1mm,
+  sen/.style={cvnavy,line width=0.75pt,line join=round},
+  guia/.style={cvamber,line width=0.35pt,densely dashed},
+  rot/.style={anchor=east,align=right,font=\fontsize{6.5pt}{7pt}\selectfont\bfseries\color{cvnavy}},
+  nota/.style={font=\fontsize{5.8pt}{6.8pt}\selectfont\color{softgray},align=center},
+  cota/.style={{Stealth[length=1.1mm,width=1mm]}-{Stealth[length=1.1mm,width=1mm]},line width=0.35pt}]
+  % STEP: el pulso al final de cada periodo, periodos cada vez mas cortos
+  \node[rot] at (11,30.2) {STEP\\[-0.5pt]{\fontsize{5.5pt}{6pt}\selectfont\mdseries\color{softgray}TIM2 CH3}};
+  \draw[sen] (12,28) -- (27.6,28) -- (27.6,32) -- (29,32) -- (29,28) -- (42.1,28) -- (42.1,32) -- (43.5,32) -- (43.5,28)
+    -- (54.6,28) -- (54.6,32) -- (56,32) -- (56,28) -- (65.6,28) -- (65.6,32) -- (67,32) -- (67,28)
+    -- (76.1,28) -- (76.1,32) -- (77.5,32) -- (77.5,28);
+  \foreach \x in {29,43.5,56,67,77.5} \draw[guia] (\x,26.8) -- (\x,33.2);
+  \node[nota,anchor=north] at (45,26.4) {cada pulso acaba en el desborde; la IRQ acorta el periodo siguiente};
+  % TRIG
+  \node[rot] at (11,15.6) {TRIG\\[-0.5pt]{\fontsize{5.5pt}{6pt}\selectfont\mdseries\color{softgray}TIM3 CH2}};
+  \draw[sen] (12,14) -- (12,17.2) -- (13.2,17.2) -- (13.2,14) -- (72,14) -- (72,17.2) -- (73.2,17.2) -- (73.2,14) -- (77.5,14);
+  \node[nota,anchor=west] at (13.5,17.9) {10\,\textmu s};
+  \draw[cota,softgray] (12,21) -- node[nota,fill=white,inner sep=0.6pt]{60\,ms entre disparos} (72,21);
+  % ECHO
+  \node[rot] at (11,4.2) {ECHO\\[-0.5pt]{\fontsize{5.5pt}{6pt}\selectfont\mdseries\color{softgray}TIM3 CH1}};
+  \draw[sen] (12,2) -- (17,2) -- (17,6.4) -- (41,6.4) -- (41,2) -- (77.5,2);
+  \draw[cvamber,line width=0.5pt,-{Stealth[length=1.2mm,width=1mm]}] (17,10) -- (17,7.1);
+  \draw[cvamber,line width=0.5pt,-{Stealth[length=1.2mm,width=1mm]}] (41,10) -- (41,7.1);
+  \node[nota,anchor=south] at (17,9.8) {captura};
+  \node[nota,anchor=south] at (41,9.8) {captura};
+  \draw[cota,cvkw] (17.4,4.2) -- node[fill=white,inner sep=0.5pt,font=\fontsize{6pt}{6pt}\selectfont\itshape\color{cvkw}]{t} (40.6,4.2);
+  \node[nota,anchor=west,align=left] at (43,4.2) {\textit{d} = \textit{t} $\times$ 0,1715\,mm/\textmu s};
+\end{tikzpicture}
+\end{minipage}
+\end{tcolorbox}
+
+\vspace{1pt}
+\begin{tcbraster}[raster columns=3,raster equal height,raster column skip=5pt]
+\begin{tcolorbox}[tarjeta]
+\subtitulo{2. Superloop de m\'aquinas de estado}
+Cada m\'odulo es una FSM con su \mono{Update(now)}, que vuelve enseguida si no le toca. El tiempo se compara como \mono{(uint32\_t)(now - t0) >= T}, as\'i que el desborde del tick a los 49 d\'ias no rompe ninguna espera; una prueba lo cruza a mitad de una comida.
+\end{tcolorbox}
+\begin{tcolorbox}[tarjeta]
+\subtitulo{3. 533 + 533 + 534 = una vuelta}
+A 1/16 de micropaso, una vuelta son 3200 micropasos, y 3200 entre 6 bolsillos no es entero. Los bolsillos alternan \kw{533, 533 y 534}: cada vuelta suma 3200 exactos y el rotor no se desfasa. En la placa, tras 3 vueltas, la marca volvi\'o a su sitio.
+\end{tcolorbox}
+\begin{tcolorbox}[tarjeta]
+\subtitulo{4. Ajustes que sobreviven al reinicio}
+Horarios y calibraci\'on van en la \'ultima p\'agina de la flash con firma, versi\'on y \kw{CRC-32}; si algo no cuadra, se cargan los de f\'abrica. Se escriben por interrupci\'on: el micro sigue ejecutando del banco 1 mientras borra el banco 2.
+\end{tcolorbox}
+\end{tcbraster}
+
+\seccion{El fallo m\'as dif\'icil: el motor zumbaba y no giraba}
+\begin{tcbraster}[raster columns=4,raster equal height,raster column skip=5pt]
+\begin{tcolorbox}[tarjeta]
+\subtitulo{1 \enspace S\'intoma}
+En la primera prueba con 12\,V el motor zumbaba sin avanzar.
+\end{tcolorbox}
+\begin{tcolorbox}[tarjeta]
+\subtitulo{2 \enspace ¿Es el firmware?}
+Por SWD, los contadores del driver: 533 pasos pedidos, 533 emitidos, 0 fallos. El problema estaba fuera del c\'odigo.
+\end{tcolorbox}
+\begin{tcolorbox}[tarjeta]
+\subtitulo{3 \enspace Medir}
+VDD del A4988 a 1,5\,V: se alimentaba por STEP, DIR y EN; lo llev\'e a 3,3\,V. Una bobina sin continuidad: un Dupont flojo.
+\end{tcolorbox}
+\begin{tcolorbox}[tarjeta]
+\subtitulo{4 \enspace Causa final}
+Segu\'ia vibrando sin avanzar. RESET quedaba a medio voltaje y reiniciaba el traductor del A4988. Con RESET y SLEEP al carril de 3,3\,V, gir\'o.
+\end{tcolorbox}
+\end{tcbraster}
+\vspace{2pt}
+{\cuerpo\kw{Tres fallos, ninguno de firmware.} Medir en cada paso, en vez de cambiar c\'odigo a ciegas, separ\'o el problema por capas. Con la OLED pas\'o igual: una prueba del bus I2C se\~nal\'o el cable SDA, que se solt\'o tres veces.\par}
+
+\begin{minipage}[t]{0.485\linewidth}
+\seccion{C\'omo lo prob\'e}
+{\cuerpo
+\begin{itemize}
+  \item \textbf{En el PC.} La capa de aplicaci\'on no usa la HAL: se compila con gcc contra drivers simulados y cada prueba corre el sistema milisegundo a milisegundo, pulsando botones como una persona. \kw{28 pruebas}, entre ellas el desborde del tick, un reinicio a mitad de una comida y ajustes corruptos en la flash.
+  \item \textbf{En la placa.} Log por el puerto serie, variables le\'idas por SWD con OpenOCD, mult\'imetro y fuente con l\'imite de corriente: as\'i se midieron los 300 ecos sin perder ninguno.
+\end{itemize}
+\par}
+\end{minipage}%
+\hfill
+\begin{minipage}[t]{0.485\linewidth}
+\seccion{Lo que har\'ia distinto}
+{\cuerpo
+\begin{itemize}
+  \item \textbf{Una PCB o una placa soldada.} Los cables Dupont causaron casi todos los fallos del montaje.
+  \item \textbf{Un encoder en el rotor.} Hoy el sistema sabe cu\'antos pasos mand\'o, no si el rotor gir\'o de verdad.
+  \item \textbf{Una pila para el RTC.} En la Nucleo, VBAT va unido a VDD: tras un corte de luz se pierde la hora, y sin hora no se sirve nada programado.
+\end{itemize}
+\par}
+\end{minipage}
+
+\seccion{Versi\'on 2: el mismo hardware sobre Zephyr RTOS}
+\begin{minipage}[c]{0.565\linewidth}
+{\cuerpo
+Para Sistemas en Tiempo Real, el firmware pas\'o a \kw{Zephyr} con la misma capa de aplicaci\'on y sus 28 pruebas: cada tarea en su hilo con prioridad por plazo (de 2\,ms a 1\,s), un \kw{watchdog} que solo se alimenta si todas reportan y estad\'isticas de cada tarea por consola. Se provoc\'o una \kw{inversi\'on de prioridad} sobre el cerrojo de la aplicaci\'on: el hilo del reloj lo retiene 6\,ms con una carga del 70\,\% en medio.
+\par}
+\end{minipage}%
+\hfill
+\begin{minipage}[c]{0.405\linewidth}
+\begin{tcbraster}[raster columns=2,raster equal height,raster column skip=4pt]
+\cifra{43}{plazos perdidos con un sem\'aforo; respuesta m\'axima de 19,1\,ms}
+\cifra{0}{con un mutex con herencia de prioridad: 4,3\,ms (el an\'alisis RTA acotaba 6,5\,ms)}
+\end{tcbraster}
+\vspace{1pt}
+{\fontsize{6.6pt}{8pt}\selectfont\color{softgray}Cifras medidas por el propio firmware en la placa.}
+\end{minipage}
+
+\vfill
+{\color{linea}\rule{\linewidth}{0.6pt}}\par\vspace{3pt}
+\ifx\repourl\empty
+  {\fontsize{7.6pt}{9.6pt}\selectfont\color{softgray}\textbf{Herramientas:} C, STM32 HAL, PlatformIO, OpenOCD por SWD, gcc en WSL para las pruebas, Zephyr RTOS, mult\'imetro y fuente de laboratorio. \enspace\textbf{Anexo:} conexiones pin a pin en la p\'agina 3. \enspace\textbf{Documentaci\'on completa:} requisitos, protocolos, diagramas de flujo, matrices de verificaci\'on, pruebas y el c\'odigo comentado con su ubicaci\'on, en el documento \emph{Caso de proyecto y documentaci\'on del firmware}.}
+\else
+  \begin{minipage}[c]{0.84\linewidth}
+  {\fontsize{7.6pt}{9.6pt}\selectfont\color{softgray}\textbf{Herramientas:} C, STM32 HAL, PlatformIO, OpenOCD por SWD, gcc en WSL para las pruebas, Zephyr RTOS, mult\'imetro y fuente de laboratorio. \enspace\textbf{Anexo:} conexiones pin a pin en la p\'agina 3. \enspace\textbf{Documentaci\'on completa:} documento \emph{Caso de proyecto y documentaci\'on del firmware}.\\[2pt]
+  {\color{cvnavy}\faGithub\enspace\textbf{C\'odigo y pruebas:} \href{https://\repourl}{\repourl}}}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.12\linewidth}\raggedleft
+  \qrcode[height=13mm]{https://\repourl}
+  \end{minipage}
+\fi
+
+\newpage
+% ============================================================
+%  PAGINA 3: ANEXO DE CONEXIONES (esquema, conectores y tabla)
+% ============================================================
+\input{anexo-conexiones}
+
+\end{document}

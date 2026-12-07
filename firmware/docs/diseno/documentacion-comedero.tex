@@ -1,0 +1,1268 @@
+% ============================================================
+%  DOCUMENTO UNICO DEL COMEDERO: caso de proyecto + documentacion del firmware
+%  Parte I:  el caso de proyecto (se incluye ../caso/caso-proyecto-comedero.pdf)
+%  Parte II: requisitos, hardware, protocolos, arquitectura, diseno, codigo,
+%            verificacion y referencia de la API.
+%  Construir todo (desde la raiz del repo):  python docs/construir_docs.py
+% ============================================================
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands,es-nodecimaldot]{babel}
+\usepackage[top=2.2cm,bottom=2.2cm,left=2.1cm,right=2.1cm,headsep=0.7cm]{geometry}
+\usepackage{helvet}
+\usepackage[scaled=0.84]{beramono}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{booktabs}
+\usepackage{colortbl}
+\usepackage{enumitem}
+\usepackage{amssymb}
+\usepackage[letterspace=90]{microtype}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usetikzlibrary{babel,calc,arrows.meta,positioning,decorations.pathmorphing,shapes.geometric}
+\usepackage[most]{tcolorbox}
+\usepackage{needspace}
+\usepackage{pdfpages}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+
+\renewcommand{\familydefault}{\sfdefault}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+
+% ---------------- Paleta (la del caso de proyecto y el CV) ----------------
+\definecolor{cvnavy}{RGB}{31,59,92}
+\definecolor{cvamber}{RGB}{91,132,177}
+\definecolor{maintext}{RGB}{28,30,33}
+\definecolor{softgray}{RGB}{112,116,122}
+\definecolor{stripbg}{RGB}{238,243,248}
+\definecolor{cvkw}{RGB}{47,94,142}
+\definecolor{linea}{RGB}{212,221,231}
+\definecolor{v33}{RGB}{176,58,46}
+\definecolor{v5}{RGB}{125,60,152}
+\definecolor{v12}{RGB}{123,36,28}
+\definecolor{tierra}{RGB}{50,52,56}
+\definecolor{bobina}{RGB}{88,92,98}
+\color{maintext}
+
+% ---------------- Datos del documento ----------------
+\def\fwversion{1.1.0}
+\def\docrevision{1.1}
+\def\docfecha{2026-11-26}
+
+% ---------------- Titulos ----------------
+\titleformat{\section}{\fontsize{14pt}{17pt}\selectfont\bfseries\color{cvnavy}}{\thesection}{0.8em}{}[\vspace{-2pt}{\color{cvamber}\titlerule[1pt]}]
+\titleformat{\subsection}{\fontsize{11pt}{13.5pt}\selectfont\bfseries\color{cvnavy}}{\thesubsection}{0.7em}{}
+\titleformat{\subsubsection}{\fontsize{10pt}{12pt}\selectfont\bfseries\color{cvkw}}{}{0em}{}
+\titlespacing*{\section}{0pt}{16pt}{8pt}
+\titlespacing*{\subsection}{0pt}{12pt}{4pt}
+\titlespacing*{\subsubsection}{0pt}{8pt}{2pt}
+
+% ---------------- Cabecera y pie ----------------
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{{\color{linea}\hrule width\headwidth height\headrulewidth}}
+\fancyhead[L]{\fontsize{7.8pt}{9pt}\selectfont\color{softgray}Comedero autom\'atico \enspace·\enspace Caso de proyecto y documentaci\'on del firmware}
+\fancyhead[R]{\fontsize{7.8pt}{9pt}\selectfont\color{softgray}Firmware v\fwversion{} \enspace·\enspace Revisi\'on \docrevision}
+\fancyfoot[C]{\fontsize{8pt}{9pt}\selectfont\color{softgray}P\'agina \thepage{} de \pageref*{LastPage}}
+
+% ---------------- Utilidades ----------------
+\newcommand{\mono}[1]{{\ttfamily #1}}
+\newcommand{\kw}[1]{{\color{cvkw}#1}}
+\setlist[itemize]{leftmargin=1.3em,itemsep=2pt,topsep=3pt,label={\color{cvamber}\scriptsize$\blacktriangleright$}}
+\setlist[enumerate]{leftmargin=1.6em,itemsep=2pt,topsep=3pt}
+\renewcommand{\arraystretch}{1.25}
+\setlength{\tabcolsep}{4pt}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\cabtabla}{\rowcolor{cvnavy}}
+\newcommand{\thd}[1]{\textcolor{white}{\bfseries #1}}
+
+\tcbset{
+  aviso/.style={colback=stripbg,colframe=stripbg,boxrule=0pt,arc=2pt,
+    borderline west={2pt}{0pt}{cvamber},left=8pt,right=8pt,top=5pt,bottom=5pt}}
+
+% Estados de las maquinas (TikZ)
+\tikzset{
+  est/.style={draw=cvnavy,line width=0.7pt,fill=stripbg,rounded corners=2.5pt,minimum height=7mm,
+    inner xsep=2.2mm,font=\fontsize{7.6pt}{8.6pt}\selectfont\ttfamily\bfseries\color{cvnavy}},
+  ini/.style={est,fill=cvnavy,text=white},
+  tr/.style={-{Stealth[length=1.8mm,width=1.5mm]},line width=0.6pt,color=cvkw},
+  et/.style={font=\fontsize{6.6pt}{7.6pt}\selectfont\color{maintext},align=center,inner sep=1.2pt,fill=white},
+}
+
+% Diagramas de flujo (TikZ)
+\tikzset{
+  fbase/.style={draw=cvnavy,line width=0.6pt,align=center,font=\fontsize{7pt}{8.2pt}\selectfont\color{maintext},inner sep=2pt},
+  fterm/.style={fbase,rounded corners=3mm,fill=cvnavy,text=white,minimum height=6.5mm,text width=32mm},
+  fproc/.style={fbase,fill=stripbg,minimum height=7mm,text width=46mm},
+  fdec/.style={fbase,diamond,aspect=2.8,fill=white,inner sep=0.5pt,text width=27mm},
+  fa/.style={-{Stealth[length=1.6mm,width=1.4mm]},line width=0.6pt,color=cvkw},
+  fl/.style={font=\fontsize{6.6pt}{7.6pt}\selectfont\color{softgray},inner sep=1pt},
+  fline/.style={line width=0.6pt,color=cvkw},
+}
+\newcommand{\marcax}{$\bullet$}
+\newcounter{fig}
+
+% ---------------- Codigo fuente (listings) ----------------
+\definecolor{codfondo}{RGB}{247,249,252}
+\definecolor{codcoment}{RGB}{108,117,128}
+\definecolor{resalte}{RGB}{176,58,46}
+\lstdefinestyle{firmware}{
+  language=C,
+  basicstyle=\ttfamily\fontsize{7.4pt}{9.1pt}\selectfont,
+  keywordstyle=\color{cvnavy}\bfseries,
+  commentstyle=\color{codcoment}\itshape,
+  stringstyle=\color{cvkw},
+  emphstyle=\color{resalte}\bfseries,
+  numbers=left, numberstyle=\fontsize{6.2pt}{9.1pt}\selectfont\color{softgray}, numbersep=12pt,
+  backgroundcolor=\color{codfondo},
+  frame=leftline, framerule=1.8pt, rulecolor=\color{cvamber},
+  xleftmargin=3.6em, framexleftmargin=0.45em,
+  breaklines=true, breakatwhitespace=true,
+  postbreak=\mbox{\textcolor{softgray}{$\hookrightarrow$}\space},
+  columns=fullflexible, keepspaces=true, showstringspaces=false, tabsize=4, upquote=true,
+  morekeywords={uint8_t,uint16_t,uint32_t,uint64_t,int8_t,int16_t,int32_t,bool,true,false,volatile,_Static_assert},
+  aboveskip=4pt, belowskip=2pt
+}
+\lstset{style=firmware}
+% Cabecera de cada fragmento: titulo, ruta en el repositorio, lineas y por que importa
+\newcommand{\fragmento}[5]{%
+  \subsection{#1}%
+  \noindent{\fontsize{8pt}{10pt}\selectfont\colorbox{stripbg}{\strut\ttfamily\color{cvnavy}\,\textbf{#2}\,}\enspace{\color{softgray}l\'ineas #3 a #4}}\par\vspace{3pt}%
+  {\small #5}\par\vspace{2pt}}
+\newcommand{\linea}[1]{\textcolor{resalte}{\ttfamily\bfseries L#1}}
+\newenvironment{quemirar}{%
+  \begin{tcolorbox}[aviso,top=3pt,bottom=3pt,before skip=2pt,after skip=8pt]\fontsize{8pt}{10pt}\selectfont
+  {\bfseries\color{cvnavy}Qu\'e mirar}\par\vspace{1pt}
+  \begin{description}[leftmargin=3.4em,labelwidth=3em,itemsep=0pt,topsep=1pt,parsep=0pt,font=\normalfont]}%
+  {\end{description}\end{tcolorbox}}
+\newcommand{\prf}[1]{{\fontsize{5.8pt}{6.6pt}\selectfont\sffamily\color{softgray}#1}}
+
+% Referencia de la API (anexo A, lo escribe generar_anexos.py)
+\newcommand{\apicapa}[1]{\subsection{#1}}
+\newcommand{\apimodulo}[3]{\par\vspace{9pt}\needspace{5\baselineskip}{\fontsize{10.5pt}{12pt}\selectfont\bfseries\color{cvnavy}#1}\hfill{\fontsize{8pt}{10pt}\selectfont\ttfamily\color{softgray}#2}\par\vspace{1pt}{\small #3}\par\vspace{1pt}{\color{linea}\rule{\linewidth}{0.5pt}}\par}
+\newcommand{\apitipos}[1]{{\small\textbf{Tipos.} #1}\par}
+\newcommand{\apifirma}[1]{\par\vspace{5pt}\needspace{3\baselineskip}\noindent\colorbox{stripbg}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\raggedright\ttfamily\fontsize{8.4pt}{10pt}\selectfont\color{cvnavy}#1}}\par\vspace{1pt}}
+\newcommand{\apitexto}[1]{{\small #1}\par}
+\newcommand{\apiparam}[3]{{\small\leftskip=1.2em\noindent\texttt{#1}\enspace{\color{softgray}(#2)}\enspace #3\par}}
+\newcommand{\apiitem}[2]{{\small\leftskip=1.2em\noindent{\bfseries\color{softgray}#1.}\enspace #2\par}}
+
+\begin{document}
+
+% ============================================================
+%  PORTADA
+% ============================================================
+\begin{titlepage}
+\thispagestyle{empty}
+\vspace*{1.2cm}
+{\fontsize{9pt}{11pt}\selectfont\bfseries\color{cvamber}\textls[150]{CASO DE PROYECTO Y DOCUMENTACI\'ON DEL FIRMWARE}}\par
+\vspace{8pt}
+{\fontsize{30pt}{34pt}\selectfont\bfseries\color{cvnavy}Comedero autom\'atico\\[2pt] para gatos}\par
+\vspace{10pt}
+{\fontsize{12pt}{16pt}\selectfont Firmware en C para la NUCLEO-L476RG: dosificador por motor paso a paso, nivel de tolva por ultrasonido, interfaz en OLED y ajustes en flash.}\par
+\vspace{14pt}
+{\color{cvnavy}\rule{\linewidth}{1.6pt}}\par
+\vspace{14pt}
+\begin{tabular}{@{}L{4.2cm}L{11cm}@{}}
+\color{softgray}Versi\'on del firmware & \textbf{\fwversion} \\
+\color{softgray}Revisi\'on del documento & \docrevision{} \enspace(\docfecha) \\
+\color{softgray}Plataforma & STM32L476RG (Cortex-M4F) en NUCLEO-L476RG, con Multi Function Shield \\
+\color{softgray}Responsable & Joshua Mar\'in Castrill\'on \\
+\color{softgray}Contexto & Proyecto final de Estructuras Computacionales, Universidad Nacional de Colombia, sede Manizales \\
+\color{softgray}Repositorio & \mono{comedero-firmware/} (c\'odigo, pruebas y esta documentaci\'on) \\
+\color{softgray}Contenido & \textbf{Parte I}: caso de proyecto (3 p\'aginas, con las conexiones pin a pin). \textbf{Parte II}: documentaci\'on del firmware: requisitos, hardware, protocolos, arquitectura, recorrido por el c\'odigo, verificaci\'on y referencia de la API. \\
+\end{tabular}
+
+\vspace{0.3cm}
+\begin{center}
+\includegraphics[height=5.2cm]{figuras/render-comedero-frente.png}\par
+\vspace{3pt}{\small\color{softgray}Modelo 3D del prototipo.}
+\end{center}
+
+\vfill
+{\small
+\begin{tabular}{@{}L{1.6cm}L{2.3cm}L{12cm}@{}}
+\multicolumn{3}{@{}l}{\bfseries\color{cvnavy}Historial del documento}\\[2pt]
+\cabtabla \thd{Rev.} & \thd{Fecha} & \thd{Cambios} \\
+1.0 & 2026-11-26 & Primera edici\'on, para el firmware 1.1.0. \\
+1.1 & 2026-11-26 & Documento \'unico con el caso de proyecto; recorrido por el c\'odigo; conexiones pin a pin; pruebas MP-01 y MP-14 hechas en la placa. \\
+\end{tabular}}
+\end{titlepage}
+\setcounter{page}{2}
+
+\tableofcontents
+\clearpage
+
+% ============================================================
+%  PARTE I: CASO DE PROYECTO (el PDF del caso, tal cual)
+% ============================================================
+\includepdf[pages=1,pagecommand={\thispagestyle{empty}\phantomsection\addcontentsline{toc}{part}{Parte I \enspace Caso de proyecto}\addcontentsline{toc}{section}{El proyecto, las cifras y la arquitectura}}]{../caso/caso-proyecto-comedero.pdf}
+\includepdf[pages=2,pagecommand={\thispagestyle{empty}\phantomsection\addcontentsline{toc}{section}{Decisiones de dise\~no, el fallo m\'as dif\'icil y la versi\'on sobre Zephyr}}]{../caso/caso-proyecto-comedero.pdf}
+\includepdf[pages=3,pagecommand={\thispagestyle{empty}\phantomsection\label{pag:conexiones}\addcontentsline{toc}{section}{Conexiones pin a pin}}]{../caso/caso-proyecto-comedero.pdf}
+
+% ============================================================
+%  PARTE II: DOCUMENTACION DEL FIRMWARE
+% ============================================================
+\phantomsection\addcontentsline{toc}{part}{Parte II \enspace Documentaci\'on del firmware}
+{\fontsize{9pt}{11pt}\selectfont\bfseries\color{cvamber}\textls[150]{PARTE II \enspace·\enspace DOCUMENTACI\'ON DEL FIRMWARE}}\par\vspace{-6pt}
+
+% ============================================================
+\section{Introducci\'on}
+% ============================================================
+
+\subsection{Prop\'osito}
+Este documento describe el dise\~no del firmware del comedero autom\'atico: qu\'e debe hacer (requisitos), c\'omo est\'a organizado (arquitectura y modelo de ejecuci\'on), c\'omo se comporta cada m\'odulo (m\'aquinas de estado), c\'omo usa el hardware (relojes, temporizadores, interrupciones y pines), qu\'e guarda en la flash, qu\'e hace ante cada fallo y c\'omo se verifica. Est\'a pensado para quien tenga que revisar, mantener o ampliar el firmware sin haberlo escrito.
+
+\subsection{Alcance}
+Cubre el firmware \fwversion{} del repositorio \mono{comedero-firmware}, escrito sobre la HAL de ST con PlatformIO. Quedan fuera el dise\~no mec\'anico (modelo 3D) y la versi\'on sobre Zephyr RTOS, que es un proyecto aparte que reutiliza la misma capa de aplicaci\'on.
+
+\subsection{Definiciones y abreviaturas}
+\begin{longtable}{@{}L{2.4cm}L{13.6cm}@{}}
+\cabtabla \thd{T\'ermino} & \thd{Significado} \\
+\endhead
+BSP & \emph{Board Support Package}: capa que conoce la placa (pines, reloj, tick). \\
+DRV & capa de drivers: un m\'odulo por perif\'erico. \\
+APP & capa de aplicaci\'on: l\'ogica del comedero, sin acceso al hardware. \\
+FSM & m\'aquina de estados finitos. \\
+Superloop & bucle principal sin sistema operativo que llama, vuelta tras vuelta, a la funci\'on \mono{Update(now)} de cada tarea. \\
+Tick & contador de milisegundos de 32 bits que incrementa el SysTick. \\
+ISR & rutina de servicio de interrupci\'on. \\
+PWM / IC & modulaci\'on por ancho de pulso / captura de entrada de un temporizador. \\
+IWDG & \emph{Independent Watchdog}: temporizador con reloj propio que reinicia el micro si no se refresca. \\
+LSE / LSI & oscilador externo de 32,768 kHz (cristal) / oscilador interno de unos 32 kHz. \\
+RTC & reloj de tiempo real del micro. \\
+CRC-32 & c\'odigo de redundancia c\'iclica de 32 bits para detectar datos corruptos. \\
+SWD & \emph{Serial Wire Debug}: interfaz de depuraci\'on del ST-LINK. \\
+Porci\'on & un bolsillo del rotor, unos 5 g de comida. \\
+\end{longtable}
+
+\subsection{Referencias}
+\begin{longtable}{@{}L{1cm}L{15cm}@{}}
+{[R1]} & ST, RM0351: \emph{STM32L4x5 and STM32L4x6 advanced Arm-based 32-bit MCUs}, manual de referencia. \\
+{[R2]} & ST, DS10198: hoja de datos del STM32L476xx. \\
+{[R3]} & ST, UM1724: \emph{STM32 Nucleo-64 boards}, manual de usuario (conectores y puentes). \\
+{[R4]} & Allegro, A4988: \emph{DMOS Microstepping Driver with Translator}, hoja de datos. \\
+{[R5]} & HC-SR04: \emph{Ultrasonic Ranging Module}, hoja de datos. \\
+{[R6]} & Solomon Systech, SSD1306: controlador OLED de 128 $\times$ 64, hoja de datos. \\
+{[R7]} & Normas de c\'odigo de Estructuras Computacionales: nada bloqueante, capas BSP/DRV/APP, tick sin signo, pin de instrumentaci\'on. \\
+{[R8]} & \mono{docs/ESTANDAR\_CODIGO.md}, \mono{README.md}, \mono{DEFENSA.md} y \mono{CHANGELOG.md} del repositorio. \\
+\end{longtable}
+
+\subsection{C\'omo se desarroll\'o}
+El c\'odigo y esta documentaci\'on se escribieron con un asistente de IA a partir de los requisitos del responsable y de las normas de la materia [R7]. La integraci\'on con el hardware, la puesta en marcha y la validaci\'on en placa las hizo el responsable. Las cifras de este documento son medidas o salen de la compilaci\'on; lo que a\'un no se ha medido se indica como pendiente.
+
+% ============================================================
+\section{Descripci\'on general}
+% ============================================================
+
+\subsection{Qu\'e hace el sistema}
+La comida baja de la tolva a un rotor helicoidal de seis bolsillos movido por un motor paso a paso NEMA 17. Cada sexto de vuelta deja caer una porci\'on en el plato. Un sensor ultras\'onico HC-SR04 en la tapa mide la distancia hasta la comida, y el firmware la convierte en porcentaje con una calibraci\'on de tolva vac\'ia y llena. El usuario programa hasta seis comidas al d\'ia con tres botones y una pantalla OLED; la hora sale del RTC interno y se ve en un display de 7 segmentos. Los ajustes se guardan en la flash y un registro por el puerto serie del ST-LINK cuenta lo que pasa.
+
+\begin{center}
+\resizebox{\linewidth}{!}{\input{figuras/arquitectura.tex}}\par
+\vspace{2pt}{\small\color{softgray}Figura~\refstepcounter{fig}\thefig\label{fig:arq}. Hardware y capas del firmware.}
+\end{center}
+
+\subsection{Restricciones de dise\~no}
+\begin{itemize}
+  \item \textbf{Nada bloqueante} [R7]: ninguna funci\'on del bucle principal espera. Nada de \mono{HAL\_Delay()} ni bucles de espera; lo que necesita tiempo exacto lo hace el hardware.
+  \item \textbf{Capas BSP / DRV / APP} con nombres \mono{CAPA\_Modulo\_Accion()}; la capa APP no incluye la HAL.
+  \item \textbf{Un solo tick} de 32 bits sin signo para todas las tareas, comparado siempre restando.
+  \item \textbf{Pin de instrumentaci\'on} para medir con el analizador la duraci\'on de una vuelta del superloop.
+  \item Sin sistema operativo, sin memoria din\'amica y sin recursi\'on: el uso de memoria se conoce al compilar.
+\end{itemize}
+
+\subsection{Supuestos}
+\begin{itemize}
+  \item La placa tiene el cristal LSE de 32,768 kHz y 1 MB de flash (NUCLEO-L476RG). Sin LSE se usa el LSI; con otra cantidad de flash, los ajustes viven solo en RAM.
+  \item El motor se alimenta con una fuente de 12 V con tierra com\'un con la Nucleo; el HC-SR04, con los 5 V del USB.
+  \item En la Nucleo, VBAT est\'a unido a VDD: un corte de alimentaci\'on borra la hora.
+\end{itemize}
+
+% ============================================================
+\section{Requisitos}
+% ============================================================
+Cada requisito tiene un identificador y la forma en que se verifica: una prueba autom\'atica (T01 a T28, secci\'on~\ref{sec:verificacion}), una medida en la placa o una inspecci\'on del c\'odigo.
+
+\subsection{Funcionales}
+\begin{longtable}{@{}L{1.3cm}L{10.3cm}L{4.2cm}@{}}
+\cabtabla \thd{ID} & \thd{Requisito} & \thd{Verificaci\'on} \\
+\endhead
+RF-01 & Servir hasta 6 comidas programadas al d\'ia, cada una con hora, minuto, porciones (1 a 20) y activaci\'on. & T03, T04, T14 \\
+RF-02 & Cada comida se sirve una sola vez en su minuto, tambi\'en tras un reinicio en caliente. & T03, T14, T16 \\
+RF-03 & Sin hora v\'alida no se sirve nada programado; si se ajusta la hora justo en el minuto de una comida, esa s\'i se sirve. & T15, T17 \\
+RF-04 & Servir bajo demanda de 1 a 20 porciones y poder cancelar terminando el bolsillo en curso. & T21 \\
+RF-05 & Una porci\'on es un bolsillo; seis bolsillos suman exactamente una vuelta del rotor. & T01, T10; placa: 3 vueltas \\
+RF-06 & Medir el nivel de la tolva en porcentaje calibrado y avisar de tolva baja con hist\'eresis (entra al 20 \%, sale al 30 \%). & T06, T07, T08, T22 \\
+RF-07 & Detectar el sensor sin lectura (1,5 s sin muestra v\'alida) e indicarlo. & T09 \\
+RF-08 & Programar todo desde la OLED con tres botones; tras 30 s sin teclas volver al inicio sin guardar. & T18, T19, T20, T25, T27 \\
+RF-09 & Mostrar la hora en el display de 7 segmentos e indicar el estado con LED y sonidos que se pueden silenciar. & T26; placa \\
+RF-10 & Guardar los ajustes en memoria no vol\'atil, recuperarlos tras un reinicio y rechazar datos corruptos o de otra versi\'on. & T23, T24 \\
+RF-11 & Registrar por el puerto serie la versi\'on, la causa del \'ultimo reinicio, cada servicio y cada fallo. & placa \\
+\end{longtable}
+
+\subsection{No funcionales}
+\begin{longtable}{@{}L{1.3cm}L{10.3cm}L{4.2cm}@{}}
+\cabtabla \thd{ID} & \thd{Requisito} & \thd{Verificaci\'on} \\
+\endhead
+RNF-01 & Ninguna funci\'on del superloop espera. & inspecci\'on; pin de instrumentaci\'on \\
+RNF-02 & Capas BSP / DRV / APP; la capa APP no incluye la HAL ni toca registros. & inspecci\'on de \mono{\#include}; compila en el PC \\
+RNF-03 & Tiempo con un tick \'unico de 32 bits sin signo, correcto tras su desborde (49,7 d\'ias). & T13 \\
+RNF-04 & Los pasos del motor y la medida del eco los genera y mide el hardware, sin trabajo de la CPU por pulso. & inspecci\'on; analizador \\
+RNF-05 & Un fallo de un perif\'erico (OLED, sensor, flash) no detiene el resto del sistema. & T09, T12; placa \\
+RNF-06 & Si el superloop se cuelga, el sistema se recupera solo en menos de 1,1 s y lo registra. & MP-14 (\mono{prueba\_watchdog}): pasa \\
+RNF-07 & Menos de 64 KB de flash y 16 KB de RAM. & compilaci\'on: 30,5 KB y 4,3 KB \\
+RNF-08 & 0 avisos con avisos estrictos; pruebas con sanitizadores y an\'alisis est\'atico sin hallazgos. & \mono{pio run}; \mono{run\_tests.sh all} \\
+RNF-09 & Portar a otra placa cambiando solo \mono{bsp\_pins.h} (con timers equivalentes). & inspecci\'on \\
+RNF-10 & Toda funci\'on p\'ublica documentada (prop\'osito, par\'ametros, retorno, contexto). & anexo A; Doxygen \\
+\end{longtable}
+
+% ============================================================
+\section{Plataforma de hardware}
+% ============================================================
+
+\subsection{Microcontrolador}
+STM32L476RG: n\'ucleo Cortex-M4F hasta 80 MHz, 1 MB de flash en dos bancos de 512 KB (se puede leer uno mientras se borra el otro), 128 KB de SRAM (96 KB + 32 KB), temporizadores de 16 y 32 bits, I2C, USART, RTC con dominio de respaldo e IWDG [R1, R2].
+
+\subsection{Reloj del sistema}
+Al reset el micro arranca con el MSI a 4 MHz. \mono{BSP\_Init()} pide el rango de tensi\'on 1 (sin \'el no se pasa de 26 MHz), configura el PLL y cambia SYSCLK con 4 ciclos de espera en la flash:
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm,b/.style={draw=cvnavy,line width=0.6pt,fill=stripbg,rounded corners=2pt,minimum height=8mm,align=center,font=\fontsize{7.6pt}{9pt}\selectfont},a/.style={-{Stealth[length=1.6mm]},line width=0.6pt,color=cvkw}]
+\node[b] (msi) at (0,0) {MSI\\4 MHz};
+\node[b] (m) at (24,0) {$\div$ M = 1\\4 MHz};
+\node[b] (n) at (50,0) {$\times$ N = 40\\VCO 160 MHz};
+\node[b] (r) at (78,0) {$\div$ R = 2\\80 MHz};
+\node[b,fill=cvnavy,text=white] (sys) at (104,0) {SYSCLK\\80 MHz};
+\node[b] (ahb) at (132,8) {AHB $\div$1: HCLK 80 MHz\\CPU, SysTick};
+\node[b] (apb) at (132,-8) {APB1 y APB2 $\div$1: 80 MHz\\TIM2, TIM3, I2C1, USART2};
+\draw[a] (msi) -- (m); \draw[a] (m) -- (n); \draw[a] (n) -- (r); \draw[a] (r) -- (sys);
+\draw[a] (sys.east) -- ++(3,0) |- (ahb.west); \draw[a] (sys.east) -- ++(3,0) |- (apb.west);
+\end{tikzpicture}\par
+{\small\color{softgray}Figura~\refstepcounter{fig}\thefig\label{fig:reloj}. \'Arbol de reloj. P y Q del PLL no se usan, pero se rellenan: con PLLQ = 0 la HAL pisa PLLR y el reloj queda en 20 MHz.}
+\end{center}
+
+Con los divisores de APB a 1, los temporizadores reciben la misma frecuencia del bus: 80 MHz. El arranque imprime las frecuencias que la HAL calcula leyendo el RCC (\mono{Reloj: SYSCLK 80000000 Hz...}), que es la prueba de que la configuraci\'on se aplic\'o. Si el PLL no arrancara, el sistema seguir\'ia a 4 MHz y los drivers se adaptar\'ian, porque calculan sus divisores con la frecuencia real.
+
+\subsection{Perif\'ericos}
+\begin{longtable}{@{}L{1.7cm}L{3.6cm}L{2.6cm}L{5.3cm}L{2.4cm}@{}}
+\cabtabla \thd{Perif\'erico} & \thd{Uso} & \thd{Pines} & \thd{Configuraci\'on} & \thd{Modo} \\
+\endhead
+TIM2 & pasos del motor & PB10 (AF1) & 32 bits, 1 MHz, PWM modo 2 en CH3, ARR y CCR3 con precarga & interrupci\'on por paso \\
+TIM3 & disparo y medida del HC-SR04 & PC7, PB4 (AF2) & 16 bits, 1 MHz, periodo 60 ms; PWM modo 1 en CH2, captura de ambos flancos en CH1 con filtro & interrupci\'on \\
+I2C1 & OLED SSD1306 & PB8, PB9 (AF4) & 400 kHz (TIMINGR 0x00702991), 7 bits; 100 kHz de respaldo & interrupci\'on \\
+USART2 & registro & PA2, PA3 (AF7) & 115200 8N1, sobremuestreo $\times$16 (BRR 694, error 0,06 \%) & interrupci\'on + cola \\
+RTC & hora del d\'ia & & LSE 32,768 kHz $\div$128 $\div$256 = 1 Hz; LSI de respaldo & consulta \\
+FLASH & ajustes & 0x080FF800 & banco 2, p\'agina 255; dobles palabras & interrupci\'on \\
+IWDG & recuperaci\'on ante cuelgues & & LSI $\div$32 = 1 kHz, recarga 999: 1 s & refresco por vuelta \\
+GPIO & LED, botones, zumbador, 74HC595, DIR, EN, instrumentaci\'on & varios & salidas con el nivel de reposo escrito antes; botones con pull-up & consulta \\
+SysTick & tick de 1 ms & & LOAD = 79\,999 a 80 MHz & interrupci\'on \\
+\end{longtable}
+
+\subsection{Temporizadores}
+\begin{longtable}{@{}L{2.2cm}L{3.3cm}L{3.3cm}L{3.3cm}L{3.3cm}@{}}
+\cabtabla & \thd{SysTick} & \thd{TIM2 (motor)} & \thd{TIM3 (ultrasonido)} & \thd{IWDG} \\
+\endhead
+Tipo & del n\'ucleo, 24 bits & prop\'osito general, 32 bits & prop\'osito general, 16 bits & independiente, 12 bits \\
+Reloj & HCLK 80 MHz & 80 MHz & 80 MHz & LSI 32 kHz \\
+Conteo & descendente & ascendente & ascendente & descendente \\
+Divisor & LOAD 79\,999 & PSC 79 $\rightarrow$ 1 MHz & PSC 79 $\rightarrow$ 1 MHz & PR 32 $\rightarrow$ 1 kHz \\
+Periodo & 1 ms & ARR = $10^6$/pasos\_s $-$ 1: de 2,5 ms a 625 \textmu s & ARR 59\,999: 60 ms & RLR 999: 1 s \\
+Modo & interrupci\'on peri\'odica & PWM modo 2; CCR3 = ARR + 1 $-$ 4: pulso de 4 \textmu s al final & PWM modo 1 (CCR2 = 10: TRIG de 10 \textmu s) + captura CH1 & reinicio al llegar a 0 \\
+Funci\'on & base de tiempo de todas las FSM & un paso por periodo; rampa en la ISR & TRIG y ancho de ECHO sin CPU & detectar un superloop colgado \\
+\end{longtable}
+
+El prescaler de TIM2 y TIM3 se calcula como \mono{HAL\_RCC\_GetPCLK1Freq() / 1000000 - 1}: si cambia el reloj, siguen contando microsegundos. La figura~\ref{fig:tiempos} muestra c\'omo se ven las salidas.
+
+\begin{center}
+\input{figuras/tiempos.tex}\par
+\vspace{2pt}{\small\color{softgray}Figura~\refstepcounter{fig}\thefig\label{fig:tiempos}. STEP (TIM2): el pulso cae al final de cada periodo y la ISR acorta el siguiente. TRIG y ECHO (TIM3, otra escala): disparo de 10 \textmu s cada 60 ms y captura de los dos flancos del eco.}
+\end{center}
+
+\subsection{Interrupciones}
+\begin{longtable}{@{}L{3.6cm}L{1.6cm}L{3cm}L{7.7cm}@{}}
+\cabtabla \thd{Manejador} & \thd{Prioridad} & \thd{Archivo} & \thd{Trabajo} \\
+\endhead
+\mono{TIM2\_IRQHandler} & 1 & \mono{drv\_stepper.c} & cuenta el paso, carga el periodo siguiente o para el timer \\
+\mono{TIM3\_IRQHandler} & 2 & \mono{drv\_ultrasonic.c} & guarda las capturas de ECHO; al desbordar publica la muestra \\
+\mono{I2C1\_EV/ER} & 3 & \mono{drv\_oled.c} & transferencia de una p\'agina; errores del bus \\
+\mono{USART2\_IRQHandler} & 4 & \mono{drv\_log.c} & env\'io de un tramo del registro \\
+\mono{FLASH\_IRQHandler} & 5 & \mono{drv\_store.c} & fin de borrado o de programaci\'on \\
+\mono{SysTick\_Handler} & 15 & \mono{bsp.c} & incrementa el tick \\
+\end{longtable}
+El motor tiene la prioridad m\'as alta porque un paso tarde se oye; el resto tolera unos microsegundos. Los prototipos est\'an en \mono{bsp\_irq.h} y las prioridades en \mono{bsp\_pins.h}.
+
+\subsection{Mapa de pines (pin a pin)}
+Todos los pines del micro que usa el firmware, con su configuraci\'on real en el c\'odigo. Las salidas se configuran escribiendo antes su nivel de reposo, para que no haya un pulso esp\'urio al pasar a salida. El diagrama de conexiones est\'a en la p\'agina~\pageref{pag:conexiones} (parte I).
+
+{\small
+\begin{longtable}{@{}L{1.0cm}L{2.3cm}L{2.4cm}L{2.0cm}L{3.4cm}L{4.2cm}@{}}
+\cabtabla \thd{Pin} & \thd{Se\~nal} & \thd{Modo} & \thd{Funci\'on alt.} & \thd{Configuraci\'on} & \thd{Conectado a} \\
+\endhead
+PA1 & S1 & entrada & & pull-up interno (y 10 k$\Omega$ del shield) & bot\'on S1 \\
+PA2 & USART2 TX & alterna push-pull & AF7 USART2 & pull-up, velocidad alta & COM virtual del ST-LINK \\
+PA3 & USART2 RX & alterna & AF7 USART2 & pull-up & COM virtual del ST-LINK \\
+PA4 & S2 & entrada & & pull-up & bot\'on S2 \\
+PA5 & LED D1 & salida push-pull & & reposo alto (apagado), velocidad baja & LED D1 del shield; tambi\'en LD2 de la Nucleo, que es activo en alto \\
+PA6 & LED D2 / instrumentaci\'on & salida push-pull & & reposo bajo, velocidad alta & LED D2 y canal del analizador (D12) \\
+PA7 & LED D3 & salida push-pull & & reposo alto & LED D3 \\
+PA8 & 595 SRCLK & salida push-pull & & reposo bajo, velocidad media & reloj de desplazamiento de los 74HC595 \\
+PA9 & 595 SER & salida push-pull & & reposo bajo, velocidad media & dato serie del primer 74HC595 \\
+PA13 & SWDIO & alterna (por defecto) & SWD & & ST-LINK \\
+PA14 & SWCLK & alterna (por defecto) & SWD & & ST-LINK \\
+PB0 & S3 & entrada & & pull-up & bot\'on S3 \\
+PB3 & zumbador & salida push-pull & (tras el reset, JTDO) & reposo alto (callado), velocidad baja & zumbador activo del shield \\
+PB4 & ECHO & alterna & AF2 TIM3\_CH1 & pull-down; captura de ambos flancos & HC-SR04 Echo por divisor 1 k$\Omega$ / 1 k$\Omega$ \\
+PB5 & 595 RCLK & salida push-pull & & reposo bajo, velocidad media & latch de los 74HC595 \\
+PB6 & LED D4 & salida push-pull & & reposo alto & LED D4 \\
+PB8 & I2C1 SCL & alterna drenador abierto & AF4 I2C1 & pull-up d\'ebil (el m\'odulo trae las suyas), velocidad muy alta & OLED SCL \\
+PB9 & I2C1 SDA & alterna drenador abierto & AF4 I2C1 & igual que SCL & OLED SDA \\
+PB10 & STEP & alterna push-pull & AF1 TIM2\_CH3 & velocidad media & A4988 STEP \\
+PC0 & DIR & salida push-pull & & reposo bajo & A4988 DIR \\
+PC7 & TRIG & alterna push-pull & AF2 TIM3\_CH2 & velocidad baja & HC-SR04 Trig \\
+PC8 & EN & salida push-pull & & reposo alto (bobinas sin corriente) & A4988 ENABLE \\
+PC14 & OSC32\_IN & oscilador & LSE & & cristal de 32,768 kHz de la Nucleo \\
+PC15 & OSC32\_OUT & oscilador & LSE & & cristal de 32,768 kHz \\
+NRST & reset & & & & bot\'on de reset y ST-LINK \\
+\end{longtable}}
+
+Ning\'un archivo fuera de \mono{bsp\_pins.h} nombra un puerto o un pin (comprobado con una b\'usqueda en \mono{src/}): portar el firmware es cambiar ese archivo.
+
+% ============================================================
+\section{Protocolos de comunicaci\'on}
+% ============================================================
+
+\subsection{Resumen}
+\begin{longtable}{@{}L{2.4cm}L{3.2cm}L{3.3cm}L{3.0cm}L{3.6cm}@{}}
+\cabtabla \thd{Enlace} & \thd{Protocolo} & \thd{Capa f\'isica} & \thd{Velocidad} & \thd{Lo maneja} \\
+\endhead
+Micro $\leftrightarrow$ OLED & I2C, micro maestro & 2 hilos, drenador abierto, 3,3 V & 400 kHz (100 kHz de respaldo) & I2C1 por interrupci\'on (\mono{drv\_oled}) \\
+Micro $\rightarrow$ PC & UART as\'incrona 8N1 & USART2 al COM virtual del ST-LINK & 115\,200 baudios & USART2 por interrupci\'on (\mono{drv\_log}) \\
+Micro $\leftrightarrow$ HC-SR04 & pulsos: disparo y eco & 2 hilos; eco a 5 V por divisor & un ciclo cada 60 ms & TIM3: PWM y captura (\mono{drv\_ultrasonic}) \\
+Micro $\rightarrow$ A4988 & STEP/DIR/ENABLE & 3 hilos a 3,3 V & hasta 1600 pasos/s & TIM2 en PWM (\mono{drv\_stepper}) \\
+Micro $\rightarrow$ 74HC595 & serie s\'incrona (registro de desplazamiento) & 3 hilos por GPIO & 16 bits en unos 5 \textmu s & GPIO (\mono{drv\_display7}) \\
+PC $\leftrightarrow$ micro & SWD & 2 hilos por el ST-LINK & la del depurador & grabaci\'on y depuraci\'on \\
+\end{longtable}
+
+\subsection{I2C con la pantalla OLED (SSD1306)}
+El micro es el \'unico maestro del bus; la pantalla responde en la direcci\'on de 7 bits 0x3C (0x3D en algunos m\'odulos; el driver prueba las dos y las dos velocidades). Cada transferencia empieza con un byte de control que dice qu\'e sigue: 0x00 = comandos, 0x40 = datos de pantalla. El driver usa \mono{HAL\_I2C\_Mem\_Write\_IT()} con el byte de control como ``direcci\'on de memoria'' de 8 bits.
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm,
+  m/.style={draw=cvnavy,line width=0.5pt,fill=stripbg,minimum height=7mm,align=center,font=\fontsize{6.8pt}{8pt}\selectfont},
+  s/.style={draw=cvnavy,line width=0.5pt,fill=white,minimum height=7mm,align=center,font=\fontsize{6.8pt}{8pt}\selectfont\color{cvkw}}]
+\node[m,minimum width=7mm] at (0,0) {S};
+\node[m,minimum width=26mm] at (17,0) {0x3C + W\\(byte 0x78)};
+\node[s,minimum width=7mm] at (33.5,0) {A};
+\node[m,minimum width=26mm] at (50,0) {control\\0x00 o 0x40};
+\node[s,minimum width=7mm] at (66.5,0) {A};
+\node[m,minimum width=20mm] at (80,0) {byte 1};
+\node[s,minimum width=7mm] at (93.5,0) {A};
+\node[font=\fontsize{9pt}{9pt}\selectfont] at (103,0) {$\cdots$};
+\node[m,minimum width=20mm] at (116,0) {byte $n$};
+\node[s,minimum width=7mm] at (129.5,0) {A};
+\node[m,minimum width=7mm] at (137,0) {P};
+\node[font=\fontsize{6.4pt}{7.4pt}\selectfont\color{softgray},anchor=west] at (0,-7.5) {Gris: lo env\'ia el micro. Blanco: lo env\'ia la pantalla (A = ACK). Un NACK en cualquier byte aborta la transferencia.};
+\end{tikzpicture}\par
+{\small\color{softgray}Figura~\refstepcounter{fig}\thefig\label{fig:i2c}. Trama de escritura a la SSD1306.}
+\end{center}
+
+\textbf{Inicializaci\'on.} 100 ms despu\'es del arranque (la pantalla necesita estabilizar su alimentaci\'on) se env\'ia en una sola transferencia con control 0x00 la secuencia: \mono{AE} (apagada), \mono{D5 80} (reloj interno), \mono{A8 3F} (64 filas), \mono{D3 00} (sin desplazamiento), \mono{40} (primera fila 0), \mono{8D 14} (bomba de carga, para alimentarla a 3,3 V), \mono{20 02} (direccionamiento por p\'aginas), \mono{A1 C8} (orientaci\'on), \mono{DA 12} (conexi\'on de filas), \mono{81 CF} (contraste), \mono{D9 F1} (precarga), \mono{DB 40} (VCOMH), \mono{A4}, \mono{A6}, \mono{2E} y \mono{AF} (encendida).
+
+\textbf{Env\'io de una p\'agina.} Dos transferencias por cada p\'agina que cambi\'o: comandos \mono{B0+p} (p\'agina $p$), \mono{00} y \mono{10} (columna 0, nibbles bajo y alto), y luego los 128 bytes de datos con control 0x40. A 400 kHz son unos 3,5 ms por p\'agina; la CPU no espera, la interrupci\'on de I2C1 lleva cada byte.
+
+\textbf{Errores.} Un NACK, un error de bus o 50 ms sin terminar llevan al estado ERROR: el driver espera 1 s, reinicia I2C1 y vuelve a inicializar. El primer arranque comprueba las l\'ineas con pull-down: si leen 1, el m\'odulo tiene sus pull-up y est\'a alimentado; el registro lo dice (\mono{OLED: con pull-down SCL=1 SDA=1}).
+
+\subsection{UART del registro}
+USART2, 115\,200 baudios, 8 bits de datos, sin paridad, 1 bit de parada, sin control de flujo. BRR = 80\,000\,000 / 115\,200 = 694 (115\,274 baudios, error del 0,06 \%). Cada bit dura 8,7 \textmu s; un car\'acter, 87 \textmu s. El micro solo transmite: la recepci\'on est\'a configurada pero no se usa.
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\draw[cvnavy,line width=0.75pt] (0,4) -- (8,4) -- (8,0) -- (17,0) -- (17,4) -- (26,4) -- (26,0) -- (44,0) -- (44,4) -- (53,4) -- (53,0) -- (71,0) -- (71,4) -- (89,4);
+\foreach \x/\t in {12.5/inicio,21.5/D0,30.5/D1,39.5/D2,48.5/D3,57.5/D4,66.5/D5,75.5/D6,84.5/D7} \node[font=\fontsize{6.2pt}{7pt}\selectfont\color{softgray}] at (\x,-3) {\t};
+\draw[cvnavy,line width=0.75pt] (89,4) -- (98,4);
+\node[font=\fontsize{6.2pt}{7pt}\selectfont\color{softgray}] at (93.5,-3) {parada};
+\foreach \x in {8,17,26,35,44,53,62,71,80,89,98} \draw[linea,line width=0.3pt] (\x,-1) -- (\x,5);
+\node[font=\fontsize{6.4pt}{7.4pt}\selectfont\color{softgray},anchor=west] at (102,2) {car\'acter 0x4D (`M'), bit menos significativo primero};
+\end{tikzpicture}\par
+{\small\color{softgray}Figura~\refstepcounter{fig}\thefig\label{fig:uart}. Trama 8N1: la l\'inea en reposo est\'a alta y el bit de inicio la baja.}
+\end{center}
+
+Los mensajes son l\'ineas de texto terminadas en \mono{\textbackslash r\textbackslash n}:
+
+{\small
+\begin{longtable}{@{}L{7.4cm}L{8.6cm}@{}}
+\cabtabla \thd{Mensaje} & \thd{Cu\'ando} \\
+\endhead
+\mono{Comedero v1.1.0 (compilado \ldots)} & arranque \\
+\mono{Ultimo reinicio: \textless causa\textgreater} & arranque (encendido, pin NRST, software, WATCHDOG\ldots) \\
+\mono{Comedero listo. Ajustes \ldots} & arranque: le\'idos de la flash o de f\'abrica \\
+\mono{Reloj: SYSCLK \ldots PCLK1 \ldots PCLK2 \ldots} & arranque: frecuencias le\'idas del RCC \\
+\mono{OLED: con pull-down SCL=\ldots SDA=\ldots} & arranque: estado de las l\'ineas del bus \\
+\mono{OLED: contesta en 0x3C a 400 kHz} & la pantalla respondi\'o \\
+\mono{OLED: fallo en 0x\ldots a \ldots kHz: \ldots} & la pantalla no respondi\'o (con el error de la HAL y las l\'ineas) \\
+\mono{HH:MM comida programada (mascara 0x..): N porciones} & dispara una comida \\
+\mono{solo caben N en la cola: se recorta} & la comida no cabe entera \\
+\mono{sirviendo N porciones} & empieza una tanda \\
+\mono{servidas N porciones (\textasciitilde{}G g)} & termina una tanda \\
+\mono{el motor no termino el bolsillo: tanda cancelada} & fallo del movimiento \\
+\mono{ajustes guardados en flash} & escritura verificada \\
+\mono{fallo al guardar en flash, se reintenta} & error de escritura \\
+\mono{AVISO: el watchdog reinicio el micro\ldots} & arranque tras un cuelgue \\
+\end{longtable}}
+
+\subsection{HC-SR04: disparo y eco}
+No es un bus sino un protocolo de pulsos. Un pulso de al menos 10 \textmu s en TRIG hace que el m\'odulo emita 8 ciclos a 40 kHz; despu\'es ECHO sube y se mantiene en alto lo que tarda el sonido en ir y volver (de unos 150 \textmu s a 25 ms; 38 ms si no hay obst\'aculo). El fabricante pide al menos 60 ms entre disparos. TIM3 genera el disparo y mide el eco (figura~\ref{fig:tiempos}): $d = t \cdot v / 2$, con $v$ = 343 m/s.
+
+\subsection{A4988: STEP, DIR y ENABLE}
+Cada flanco de subida en STEP avanza un micropaso (1/16 de paso con MS1 a MS3 en alto). DIR fija el sentido y tiene que estar estable antes del flanco; ENABLE en bajo activa las salidas de potencia. TIM2 genera STEP (figura~\ref{fig:tiempos}).
+
+\subsection{Display: serie s\'incrona con los 74HC595}
+Dos registros de desplazamiento en cascada. Por cada d\'igito se env\'ian 16 bits, el bit m\'as significativo primero: primero el byte de segmentos (acaba en el segundo registro) y despu\'es el de selecci\'on de d\'igito (0xF1, 0xF2, 0xF4, 0xF8 de izquierda a derecha). El registro toma SER en cada flanco de subida de SRCLK; un flanco de subida de RCLK pasa los 16 bits a las salidas a la vez, sin parpadeo intermedio.
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\node[font=\fontsize{6.6pt}{7pt}\selectfont\bfseries\color{cvnavy},anchor=east] at (-1,15) {SER};
+\node[font=\fontsize{6.6pt}{7pt}\selectfont\bfseries\color{cvnavy},anchor=east] at (-1,7.5) {SRCLK};
+\node[font=\fontsize{6.6pt}{7pt}\selectfont\bfseries\color{cvnavy},anchor=east] at (-1,0) {RCLK};
+\foreach \i/\b in {0/b15,1/b14,2/b13,3/b12} {
+  \draw[cvnavy,line width=0.7pt] (\i*12,13.5) -- (\i*12+1,16.5) -- (\i*12+11,16.5) -- (\i*12+12,13.5);
+  \draw[cvnavy,line width=0.7pt] (\i*12,16.5) -- (\i*12+1,13.5) -- (\i*12+11,13.5) -- (\i*12+12,16.5);
+  \node[font=\fontsize{6pt}{6pt}\selectfont\color{cvkw}] at (\i*12+6,15) {\b};
+  \draw[cvnavy,line width=0.7pt] (\i*12,6) -- (\i*12+5,6) -- (\i*12+5,9) -- (\i*12+10,9) -- (\i*12+10,6) -- (\i*12+12,6);
+  \draw[cvamber,line width=0.35pt,densely dashed] (\i*12+5,5) -- (\i*12+5,17.5);
+}
+\node[font=\fontsize{9pt}{9pt}\selectfont] at (54,11) {$\cdots$};
+\draw[cvnavy,line width=0.7pt] (60,13.5) -- (61,16.5) -- (71,16.5) -- (72,13.5);
+\draw[cvnavy,line width=0.7pt] (60,16.5) -- (61,13.5) -- (71,13.5) -- (72,16.5);
+\node[font=\fontsize{6pt}{6pt}\selectfont\color{cvkw}] at (66,15) {b0};
+\draw[cvnavy,line width=0.7pt] (60,6) -- (65,6) -- (65,9) -- (70,9) -- (70,6) -- (84,6);
+\draw[cvnavy,line width=0.7pt] (0,0) -- (74,0) -- (74,3) -- (79,3) -- (79,0) -- (84,0);
+\node[font=\fontsize{6.4pt}{7.4pt}\selectfont\color{softgray},anchor=west] at (87,15) {segmentos (b15..b8) y selecci\'on (b7..b0)};
+\node[font=\fontsize{6.4pt}{7.4pt}\selectfont\color{softgray},anchor=west] at (87,7.5) {flanco de subida: el registro toma SER};
+\node[font=\fontsize{6.4pt}{7.4pt}\selectfont\color{softgray},anchor=west] at (87,0) {flanco de subida: los 16 bits pasan a las salidas};
+\end{tikzpicture}\par
+{\small\color{softgray}Figura~\refstepcounter{fig}\thefig\label{fig:595}. Un d\'igito del display: 16 bits y un pulso de latch, en unos 5 \textmu s. Cada flanco dura unos 100 ns (8 \mono{NOP}).}
+\end{center}
+
+\subsection{SWD}
+Interfaz de depuraci\'on de dos hilos (SWDIO en PA13 y SWCLK en PA14) a trav\'es del ST-LINK de la Nucleo. Sirve para grabar, poner puntos de ruptura y leer memoria con el micro en marcha. Durante la puesta en marcha se leyeron as\'i, sin detener el programa, los contadores de pasos del motor y los ecos del sensor.
+
+\subsection{Cumplimiento de las interfaces}
+Cada requisito de tiempo o nivel de las hojas de datos, frente a lo que hace el firmware.
+
+{\small
+\begin{longtable}{@{}L{3.1cm}L{4.1cm}L{4.5cm}L{4.2cm}@{}}
+\cabtabla \thd{Interfaz} & \thd{Requisito} & \thd{Firmware} & \thd{Resultado} \\
+\endhead
+HC-SR04 TRIG & pulso $\geq$ 10 \textmu s [R5] & 10 \textmu s (CCR2 = 10 a 1 MHz) & cumple, en el l\'imite: con CCR2 = 12 habr\'ia margen frente a la tolerancia del reloj \\
+HC-SR04 & $\geq$ 60 ms entre disparos [R5] & 60 ms (ARR = 59\,999) & cumple \\
+HC-SR04 ECHO & nivel alto le\'ido como 1 (0,7 $\times$ VDD = 2,31 V) & divisor 1 k$\Omega$ / 1 k$\Omega$: 2,5 V & cumple con poco margen; 1,8 k$\Omega$ / 3,3 k$\Omega$ (3,2 V) da m\'as \\
+A4988 STEP & alto $\geq$ 1 \textmu s; bajo $\geq$ 1 \textmu s [R4] & alto 4 \textmu s; bajo $\geq$ 621 \textmu s & cumple \\
+A4988 DIR & estable $\geq$ 200 ns antes del flanco [R4] & fijado al menos 0,6 ms antes del primer pulso & cumple \\
+A4988 niveles & l\'ogica a VDD del A4988 & VDD = 3,3 V, igual que el micro & cumple \\
+SSD1306 & I2C hasta 400 kHz [R6] & 400 kHz; 100 kHz de respaldo & cumple \\
+SSD1306 & alimentaci\'on estable antes de configurar & 100 ms de espera (no bloqueante) & cumple, con margen \\
+USART2 & error de velocidad $<$ 2 \% & 0,06 \% & cumple \\
+74HC595 & pulsos y tiempos de preparaci\'on de decenas de ns & unos 100 ns por flanco & cumple \\
+74HC595 niveles & si es un 74HC a 5 V, VIH = 0,7 $\times$ 5 V = 3,5 V & el micro da 3,3 V & fuera de especificaci\'on, aunque funciona; un 74HCT595 o alimentarlo a 3,3 V lo resolver\'ia \\
+I2C & tiempos de subida dentro de norma a 400 kHz & pull-up del m\'odulo + internas & pendiente de medir con el analizador \\
+\end{longtable}}
+
+% ============================================================
+\section{Arquitectura del software}
+% ============================================================
+
+\subsection{Capas y m\'odulos}
+\begin{longtable}{@{}L{1cm}L{3.2cm}L{11.8cm}@{}}
+\cabtabla \thd{Capa} & \thd{M\'odulo} & \thd{Responsabilidad} \\
+\endhead
+BSP & \mono{bsp} & reloj a 80 MHz, tick, LED, botones, zumbador, pin de instrumentaci\'on, causa de reinicio y watchdog \\
+ & \mono{bsp\_pins.h} & \'unico archivo con puertos, pines, funciones alternativas y prioridades \\
+ & \mono{bsp\_irq.h} & tabla de las interrupciones que usa el firmware \\
+DRV & \mono{drv\_stepper} & pasos del A4988 por TIM2 con rampa trapezoidal \\
+ & \mono{drv\_ultrasonic} & HC-SR04 por TIM3: disparo y captura \\
+ & \mono{drv\_oled} & SSD1306 por I2C con interrupciones, env\'io solo de las p\'aginas que cambian \\
+ & \mono{drv\_rtc} & RTC con arranque no bloqueante del LSE y paso al LSI \\
+ & \mono{drv\_store} & un bloque con firma y CRC-32 en la \'ultima p\'agina de la flash \\
+ & \mono{drv\_buttons} & antirrebote, pulsaci\'on larga, repetici\'on y cola de eventos \\
+ & \mono{drv\_buzzer}, \mono{drv\_display7} & patrones de sonido; multiplexado de los 74HC595 \\
+ & \mono{drv\_log} & registro por USART2 con cola circular \\
+APP & \mono{app\_feeder} & convierte porciones en bolsillos del rotor \\
+ & \mono{app\_schedule} & dispara cada comida una sola vez en su minuto \\
+ & \mono{app\_level} & mediana, porcentaje calibrado y alarma con hist\'eresis \\
+ & \mono{app\_settings} & ajustes en RAM con guardado diferido en flash \\
+ & \mono{app\_clock}, \mono{app\_status} & copia de la hora; LED, sonidos y display \\
+ & \mono{app\_ui} & pantallas y edici\'on con tres botones \\
+ & \mono{app\_config.h}, \mono{app\_version.h} & par\'ametros con comprobaciones en compilaci\'on; versi\'on \\
+\end{longtable}
+Cada capa solo incluye las de abajo. La capa APP usa la API de los drivers y la de \mono{bsp.h}, nunca la HAL: por eso se compila con gcc en el PC y se prueba contra drivers simulados.
+
+\begin{center}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[x=1mm,y=1mm,
+  ap/.style={draw=cvkw,line width=0.6pt,fill=cvkw!10,rounded corners=1.5pt,minimum width=19mm,minimum height=8mm,align=center,font=\fontsize{7pt}{8pt}\selectfont\ttfamily},
+  dv/.style={draw=cvamber,line width=0.6pt,fill=cvamber!14,rounded corners=1.5pt,minimum width=18mm,minimum height=10mm,align=center,font=\fontsize{7pt}{8pt}\selectfont\ttfamily},
+  pr/.style={font=\fontsize{5.8pt}{6.6pt}\selectfont\rmfamily\color{softgray}},
+  dep/.style={-{Stealth[length=1.5mm,width=1.3mm]},line width=0.55pt,color=cvnavy!80},
+  capa/.style={font=\fontsize{7.4pt}{8pt}\selectfont\bfseries\color{softgray},anchor=east}]
+\node[capa] at (-6,44) {APP};
+\node[capa] at (-6,22) {DRV};
+\node[capa] at (-6,3) {BSP};
+\node[ap] (ui) at (10,44) {ui};
+\node[ap] (sch) at (34,44) {schedule};
+\node[ap] (fee) at (64,44) {feeder};
+\node[ap] (lev) at (88,44) {level};
+\node[ap] (set) at (112,44) {settings};
+\node[ap] (clk) at (136,44) {clock};
+\node[ap] (sta) at (163,44) {status};
+\node[dv] (btn) at (0,22) {buttons\\[-1pt]\prf{GPIO}};
+\node[dv] (old) at (21,22) {oled\\[-1pt]\prf{I2C1}};
+\node[dv] (log) at (42,22) {log\\[-1pt]\prf{USART2}};
+\node[dv] (stp) at (64,22) {stepper\\[-1pt]\prf{TIM2}};
+\node[dv] (ult) at (88,22) {ultrasonic\\[-1pt]\prf{TIM3}};
+\node[dv] (sto) at (112,22) {store\\[-1pt]\prf{FLASH}};
+\node[dv] (rtc) at (136,22) {rtc\\[-1pt]\prf{RTC, LSE}};
+\node[dv] (buz) at (157,22) {buzzer\\[-1pt]\prf{GPIO}};
+\node[dv] (d7) at (178,22) {display7\\[-1pt]\prf{GPIO}};
+\node[draw=cvnavy,line width=0.6pt,fill=cvnavy!9,rounded corners=1.5pt,minimum width=190mm,minimum height=9mm,align=center,font=\fontsize{7pt}{8.4pt}\selectfont] (bsp) at (89,3)
+  {\textbf{bsp}: reloj a 80 MHz, SysTick, LED, botones, zumbador, pin de instrumentaci\'on, IWDG y causa de reinicio \enspace·\enspace \texttt{bsp\_pins.h} \enspace·\enspace \texttt{bsp\_irq.h} \enspace·\enspace HAL de ST};
+\draw[dep] (ui) -- (btn);
+\draw[dep] (ui) -- (old);
+\draw[dep] (sch) -- (fee);
+\draw[dep] (fee) -- (stp);
+\draw[dep] (lev) -- (ult);
+\draw[dep] (set) -- (sto);
+\draw[dep] (clk) -- (rtc);
+\draw[dep] (sta) -- (buz);
+\draw[dep] (sta) -- (d7);
+\draw[dep] (sch.north) .. controls +(0,8) and +(0,8) .. (clk.north);
+\draw[dep] (fee) -- (log);
+\foreach \n in {btn,old,log,stp,ult,sto,rtc,buz,d7} \draw[dep,color=softgray] (\n.south) -- (\n.south |- bsp.north);
+\end{tikzpicture}}\par
+{\small\color{softgray}Figura~\refstepcounter{fig}\thefig\label{fig:bloques}. Diagrama de bloques del firmware: cada m\'odulo de la aplicaci\'on y el driver que usa, con su perif\'erico. Las dependencias completas est\'an en la matriz siguiente.}
+\end{center}
+
+\subsubsection{Matriz de dependencias}
+Generada a partir de los \mono{\#include} de cada m\'odulo de la aplicaci\'on (\mono{.c} y \mono{.h}) con \mono{generar\_anexos.py}. Una fila usa los m\'odulos marcados; ning\'un driver depende de la aplicaci\'on.
+
+\begin{center}
+\small
+\input{deps.tex}
+\end{center}
+
+\subsection{Modelo de ejecuci\'on}
+No hay sistema operativo. \mono{main()} inicializa las capas de abajo arriba y entra en el superloop:
+\begin{enumerate}
+  \item \mono{BSP\_Init()}: guarda la causa del reinicio, arranca la HAL, deja el shield en reposo y sube el reloj.
+  \item Drivers: registro, zumbador, display, botones, motor, ultrasonido, RTC, OLED y flash. Ninguno espera: el LSE y la OLED se inicializan despu\'es, dentro de sus m\'aquinas de estado.
+  \item Aplicaci\'on: ajustes (se cargan de la flash), hora, nivel, dosificador, horarios, indicadores e interfaz.
+  \item Registro de arranque: versi\'on, causa del reinicio, origen de los ajustes y frecuencias del reloj.
+  \item Arranque del watchdog. Va al final: la inicializaci\'on no cuenta como vuelta.
+\end{enumerate}
+En cada vuelta, \mono{main()} toma un \'unico \mono{now} y llama a las \mono{Update} de los drivers y luego a las de la aplicaci\'on; al terminar refresca el watchdog. El pin de instrumentaci\'on (PA6, D12) est\'a en alto durante la vuelta. Las interrupciones solo atienden lo urgente (pasos, capturas, fin de transferencias) y comunican con el superloop por variables \mono{volatile}.
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+% Arranque
+\node[fterm] (r) at (0,0) {Reset};
+\node[fproc] (b) at (0,-12) {\mono{BSP\_Init()}: copia RCC\_CSR, arranca la HAL, deja el shield en reposo y sube el reloj a 80 MHz};
+\node[fproc] (d) at (0,-26) {Drivers: registro, zumbador, display, botones, motor, ultrasonido, RTC, OLED y flash (ninguno espera)};
+\node[fdec] (q) at (0,-42) {\textquestiondown Ajustes v\'alidos en la flash?};
+\node[fproc,text width=22mm] (s1) at (-17,-57) {Cargarlos};
+\node[fproc,text width=22mm] (s2) at (17,-57) {Valores de f\'abrica};
+\node[fproc] (a) at (0,-71) {Aplicaci\'on: hora, nivel, dosificador, horarios, indicadores e interfaz};
+\node[fproc] (l) at (0,-84) {Registro: versi\'on, causa del reinicio, origen de los ajustes y reloj};
+\node[fproc] (w) at (0,-96) {Arrancar el IWDG (1 s)};
+\draw[fa] (r) -- (b);
+\draw[fa] (b) -- (d);
+\draw[fa] (d) -- (q);
+\draw[fa] (q.west) -| node[fl,pos=0.15,above]{s\'i} (s1.north);
+\draw[fa] (q.east) -| node[fl,pos=0.15,above]{no} (s2.north);
+\coordinate (m) at (0,-64);
+\draw[fline] (s1.south) |- (m);
+\draw[fline] (s2.south) |- (m);
+\draw[fa] (m) -- (a);
+\draw[fa] (a) -- (l);
+\draw[fa] (l) -- (w);
+% Superloop
+\node[fterm] (sl) at (76,0) {Superloop};
+\node[fproc] (n) at (76,-13) {\mono{now = BSP\_GetTick()}; pin D12 en alto};
+\node[fproc] (dr) at (76,-27) {Drivers: \mono{Update(now)} de RTC, botones, zumbador, display, OLED y flash; env\'io del registro};
+\node[fproc] (ap) at (76,-42) {Aplicaci\'on: \mono{Update(now)} de hora, nivel, horarios, dosificador, interfaz, indicadores y ajustes};
+\node[fproc] (k) at (76,-56) {Refrescar el IWDG; pin D12 en bajo};
+\draw[fa] (sl) -- (n);
+\draw[fa] (n) -- (dr);
+\draw[fa] (dr) -- (ap);
+\draw[fa] (ap) -- (k);
+\draw[fa] (k.south) -- ++(0,-5) -- ++(30,0) |- (n.east);
+\node[fl,text width=46mm,align=left,anchor=north] at (76,-66) {Ninguna \mono{Update} espera: si no le toca, vuelve enseguida. Mientras tanto, TIM2, TIM3, I2C1, USART2 y la flash trabajan por interrupci\'on.};
+\draw[fa] (w.east) -- ++(13,0) |- (sl.west);
+\end{tikzpicture}\par
+{\small\color{softgray}Figura~\refstepcounter{fig}\thefig\label{fig:flujo-main}. Diagrama de flujo de \mono{main()}: arranque (izquierda) y una vuelta del superloop (derecha).}
+\end{center}
+
+\subsection{Datos compartidos entre interrupciones y superloop}
+\begin{longtable}{@{}L{3.4cm}L{3.3cm}L{3.1cm}L{6.1cm}@{}}
+\cabtabla \thd{Datos} & \thd{Escribe} & \thd{Lee} & \thd{Protecci\'on} \\
+\endhead
+pasos dados, ocupado & ISR de TIM2 & superloop & \mono{volatile}; un solo escritor por variable \\
+eco, estado, secuencia & ISR de TIM3 & superloop & \mono{volatile}; copia de las tres en una secci\'on cr\'itica corta que guarda y restaura PRIMASK \\
+cabeza / cola del registro & superloop / callback de USART2 & el otro & cola circular de un productor y un consumidor, sin cerrojos \\
+fin u error de operaci\'on & callbacks de la flash & superloop & banderas \mono{volatile}; la siguiente operaci\'on se lanza desde el superloop \\
+estado de la transferencia & callbacks de I2C1 & superloop & bandera \mono{volatile} de un solo escritor \\
+tick & SysTick & todos & lectura at\'omica de 32 bits \\
+\end{longtable}
+
+\subsection{Presupuesto de tiempos}
+\begin{longtable}{@{}L{5.4cm}L{2.6cm}L{8cm}@{}}
+\cabtabla \thd{Actividad} & \thd{Periodo} & \thd{Comentario} \\
+\endhead
+Paso del motor (ISR de TIM2) & 2,5 ms a 625 \textmu s & de 400 a 1600 pasos/s; 1/16 de paso, media vuelta por segundo \\
+Refresco de un d\'igito del display & 2 ms & 4 d\'igitos: 125 refrescos por segundo \\
+Muestreo de botones & 5 ms & antirrebote de 20 ms \\
+Disparo del HC-SR04 & 60 ms & m\'inimo del sensor; eco de hasta 38 ms \\
+Redibujo de la OLED & 100 ms & o tras una tecla; solo se env\'ian las p\'aginas cambiadas \\
+Lectura del RTC & 200 ms & copia en RAM para el resto \\
+Latido (LED D1) & 500 ms & \\
+Guardado de ajustes & 2 s sin cambios & agrupa varias ediciones en una escritura \\
+Reintento de la OLED & 1 s & sin bloquear el resto \\
+Watchdog & 1 s & una vuelta del superloop dura del orden de 1 ms (por medir con el analizador en D12) \\
+\end{longtable}
+
+\subsection{Memoria}
+\begin{longtable}{@{}L{4.6cm}L{2.4cm}L{9cm}@{}}
+\cabtabla \thd{Secci\'on} & \thd{Bytes} & \thd{Contenido} \\
+\endhead
+\mono{.isr\_vector} (flash) & 392 & tabla de vectores \\
+\mono{.text} (flash) & 28\,144 & c\'odigo propio, HAL y biblioteca C \\
+\mono{.rodata} (flash) & 2\,564 & fuente 5 $\times$ 7, textos y tablas constantes \\
+\mono{.data} (flash y RAM) & 160 & variables con valor inicial \\
+\mono{.bss} (RAM) & 4\,216 & framebuffer de la OLED (1024), copia de lo enviado (1024), cola del registro (1024), imagen del bloque de flash (256), manejadores de la HAL \\
+pila y mont\'on (RAM) & 1\,536 & reserva m\'inima del enlazador \\
+\end{longtable}
+Total: unos 30,5 KB de 1 MB de flash y 4,3 KB de RAM est\'atica de 96 KB. No hay memoria din\'amica.
+
+% ============================================================
+\section{Dise\~no detallado}
+% ============================================================
+
+\subsection{Dosificador (\mono{app\_feeder})}
+Los pedidos se acumulan en una cola de porciones (hasta 40). La m\'aquina de estados sirve una porci\'on por bolsillo con una pausa entre bolsillos para que caiga la comida, y apaga el driver al terminar.
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\node[ini] (idle) at (0,0) {IDLE};
+\node[est] (call) at (30,0) {CALL};
+\node[est] (wake) at (58,0) {WAKE};
+\node[est] (move) at (86,0) {MOVE};
+\node[est] (wait) at (124,0) {WAIT\_MOVE};
+\node[est] (pause) at (105,-20) {PAUSE};
+\node[est] (done) at (43,-24) {DONE};
+\draw[tr] (idle) -- node[et,above=1pt]{porciones $>$ 0\\sonido de aviso} (call);
+\draw[tr] (call) -- node[et,above=1pt]{700 ms\\EN bajo} (wake);
+\draw[tr] (wake) -- node[et,above=1pt]{5 ms} (move);
+\draw[tr] (move) -- node[et,above=1pt]{Move() aceptado} (wait);
+\draw[tr] (wait) |- node[et,pos=0.3,right=1pt]{quedan\\porciones} (pause);
+\draw[tr] (pause) -| node[et,pos=0.75,left=1pt]{300 ms} (move);
+\draw[tr] (wait.south) .. controls +(0,-34) and +(30,0) .. node[et,pos=0.55,below=1pt]{no quedan, o 5 s sin terminar (fallo contado)} (done.east);
+\draw[tr] (move) .. controls +(-8,-14) and +(12,8) .. node[et,pos=0.5,left=2pt]{cola vac\'ia} (done.north east);
+\draw[tr] (done.west) -| node[et,pos=0.3,below=1pt]{EN alto, registro} (idle.south);
+\end{tikzpicture}\par
+{\small\color{softgray}Figura~\refstepcounter{fig}\thefig\label{fig:feeder}. M\'aquina de estados del dosificador.}
+\end{center}
+
+\begin{itemize}
+  \item \textbf{Bolsillos exactos.} 3200 micropasos entre 6 bolsillos son 533,3. \mono{APP\_Feeder\_StepsForPocket()} reparte 533, 533, 534, 533, 533, 534 con aritm\'etica entera, $\lfloor (p+1) \cdot 3200 / 6 \rfloor - \lfloor p \cdot 3200 / 6 \rfloor$: cada vuelta suma 3200 y el rotor no se desfasa.
+  \item \textbf{Cancelar.} Si un bolsillo se est\'a moviendo, se termina (la cola queda en 1) para no desalinear el rotor; si no, la cola se vac\'ia y MOVE pasa a DONE.
+  \item \textbf{Fallo.} Si un bolsillo no termina en 5 s (dura unos 0,5 s), se para el motor, se cuenta el fallo y se vac\'ia la cola. El motor es de lazo abierto: esto detecta que el movimiento no termin\'o, no un atasco mec\'anico.
+  \item \textbf{Sentido.} El signo de los pasos sale de \mono{CFG\_ROTOR\_FORWARD\_SIGN}; las pruebas lo siguen.
+\end{itemize}
+
+\subsection{Horarios (\mono{app\_schedule})}
+Cada comida guarda el \emph{sello} del \'ultimo disparo: $\textit{d\'ia} \times 1440 + \textit{minuto} + 1$ (el 0 queda para ``nunca''). Una comida se dispara si est\'a activa, su minuto coincide con el actual y su sello es distinto del actual; as\'i, aunque el superloop pase miles de veces por las 07:00, solo la primera vuelta sirve. Con dos estados:
+\begin{itemize}
+  \item \mono{WAIT\_CLOCK}: espera a que el RTC cuente. Si la hora ya era v\'alida al arrancar (reinicio en caliente), marca como servidas las comidas del minuto en curso (\mono{Prime}) para no repetirlas.
+  \item \mono{RUNNING}: si la hora es v\'alida, suma las porciones de las comidas que tocan y las pide al dosificador. Si no caben en la cola, se recortan: mejor servir algo que nada.
+\end{itemize}
+
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\node[fterm,text width=44mm] (a0) at (0,0) {\mono{APP\_Schedule\_Update()} (en cada vuelta)};
+\node[fdec] (v) at (0,-15) {\textquestiondown Hora v\'alida?};
+\node[fproc,text width=58mm] (due) at (0,-31) {\mono{Due()}: comidas activas cuyo minuto es el actual y cuyo sello no es el de este minuto; marca su sello};
+\node[fdec] (alg) at (0,-47) {\textquestiondown Alguna?};
+\node[fproc,text width=58mm] (sum) at (0,-61) {Sumar sus porciones y registrarlo};
+\node[fdec] (cab) at (0,-75) {\textquestiondown Caben en la cola?};
+\node[fproc,text width=24mm] (rec) at (40,-75) {Recortar a lo que cabe};
+\node[fproc,text width=58mm] (req) at (0,-90) {\mono{APP\_Feeder\_Request(porciones)}};
+\node[fproc,text width=58mm] (fsm) at (0,-103) {Dosificador (figura~\ref{fig:feeder}): aviso sonoro, EN bajo, un bolsillo por porci\'on con 300 ms de pausa, EN alto};
+\node[fterm] (fin) at (0,-118) {Sigue el superloop};
+\draw[fa] (a0) -- (v);
+\draw[fa] (v) -- node[fl,right]{s\'i} (due);
+\draw[fa] (due) -- (alg);
+\draw[fa] (alg) -- node[fl,right]{s\'i} (sum);
+\draw[fa] (sum) -- (cab);
+\draw[fa] (cab) -- node[fl,right]{s\'i} (req);
+\draw[fa] (cab) -- node[fl,above]{no} (rec);
+\draw[fa] (rec.south) |- (req.east);
+\draw[fa] (req) -- (fsm);
+\draw[fa] (fsm) -- (fin);
+\draw[fa] (v.west) -- node[fl,above,pos=0.3]{no} ++(-14,0) |- (fin.west);
+\draw[fa] (alg.west) -- node[fl,above,pos=0.3]{no} ++(-14,0);
+\end{tikzpicture}\par
+{\small\color{softgray}Figura~\refstepcounter{fig}\thefig\label{fig:flujo-comida}. Diagrama de flujo del servicio de una comida programada. Sin hora v\'alida (tras un corte de luz) no se sirve nada.}
+\end{center}
+
+\subsection{Nivel de la tolva (\mono{app\_level})}
+\begin{itemize}
+  \item Se descartan las lecturas sin eco o fuera de [15, 400] mm.
+  \item Mediana de las 5 \'ultimas v\'alidas (300 ms): un eco suelto sobre las croquetas no mueve el valor.
+  \item Porcentaje lineal entre la calibraci\'on llena (100 \%) y vac\'ia (0 \%), redondeado y recortado: $p = \mathrm{round}\big(100\,(e - d)/(e - \ell)\big)$, con $d$ la distancia, $\ell$ llena y $e$ vac\'ia.
+  \item Alarma con hist\'eresis: entra al 20 \% y sale al 30 \%. Esos 10 puntos son 7 mm con la calibraci\'on de f\'abrica, m\'as que el salto de 4,3 mm que da el sensor (un ciclo de 40 kHz).
+  \item Lectura caducada si pasan 1,5 s sin muestra v\'alida: el LED D4 parpadea y la alarma no se da por buena.
+\end{itemize}
+
+\subsection{Ajustes (\mono{app\_settings})}
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\node[ini] (clean) at (0,0) {CLEAN};
+\node[est] (dirty) at (48,0) {DIRTY};
+\node[est] (saving) at (100,0) {SAVING};
+\draw[tr] (clean) -- node[et,above=1pt]{Set...()} (dirty);
+\draw[tr] (dirty) to[loop above,looseness=6] node[et,above=1pt]{otro cambio: reinicia la cuenta} (dirty);
+\draw[tr] (dirty) -- node[et,above=1pt]{2 s sin cambios\\Save() aceptado} (saving);
+\draw[tr] (saving.south) .. controls +(0,-14) and +(14,-14) .. node[et,below=1pt]{fallo, o cambio durante la escritura} (dirty.south);
+\draw[tr] (saving.south east) .. controls +(10,-22) and +(-10,-22) .. node[et,pos=0.5,below=1pt]{escritura verificada} (clean.south);
+\end{tikzpicture}\par
+{\small\color{softgray}Figura~\refstepcounter{fig}\thefig\label{fig:settings}. Guardado diferido de los ajustes.}
+\end{center}
+Varias ediciones seguidas acaban en una sola escritura. Si el usuario cambia algo mientras se escribe, la copia que se est\'a grabando ya es vieja: al terminar se vuelve a DIRTY y se graba otra vez. Si falla, se reintenta.
+
+\subsection{Interfaz (\mono{app\_ui})}
+Cada pantalla es un estado. En cada vuelta se vac\'ia la cola de botones y cada tecla la atiende la funci\'on de la pantalla actual; luego se comprueban los tiempos y, cada 100 ms o tras una tecla, se redibuja el framebuffer.
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\node[ini] (home) at (0,0) {HOME};
+\node[est] (menu) at (32,0) {MENU};
+\node[est] (meals) at (70,16) {MEALS};
+\node[est] (edit) at (110,16) {MEAL\_EDIT};
+\node[est] (feed) at (70,4) {FEED\_NOW};
+\node[est] (clock) at (70,-8) {CLOCK\_EDIT};
+\node[est] (cale) at (70,-20) {CAL\_EMPTY};
+\node[est] (calf) at (110,-20) {CAL\_FULL};
+\node[est] (msg) at (146,-2) {MESSAGE};
+\draw[tr] (home) -- node[et,above=1pt]{OK} (menu);
+\draw[tr] (menu.east) -- ++(4,0) |- (meals.west);
+\draw[tr] (menu.east) -- ++(4,0) |- (feed.west);
+\draw[tr] (menu.east) -- ++(4,0) |- (clock.west);
+\draw[tr] (menu.east) -- ++(4,0) |- (cale.west);
+\draw[tr] (meals) -- node[et,above=1pt]{OK} (edit);
+\draw[tr] (cale) -- node[et,above=1pt]{OK (vac\'ia)} (calf);
+\draw[tr] (edit.east) -| node[et,pos=0.25,above=1pt]{guardado} (msg.north);
+\draw[tr] (calf.east) -| node[et,pos=0.25,below=1pt]{calibrada} (msg.south);
+\draw[tr] (feed.east) -- node[et,above=1pt,pos=0.6]{pedido} (msg.west);
+\node[et,anchor=north west,align=left] at (-6,-12) {S1 largo: atr\'as\\30 s sin teclas: HOME\\Sonido s\'i/no: en el MENU};
+\end{tikzpicture}\par
+{\small\color{softgray}Figura~\refstepcounter{fig}\thefig\label{fig:ui}. Pantallas de la interfaz. MESSAGE muestra el aviso 1,5 s y vuelve a la pantalla que corresponde.}
+\end{center}
+La edici\'on trabaja sobre una copia: los ajustes no cambian hasta confirmar. Una prueba (T27) dibuja todas las pantallas y falla si alg\'un texto se sale de los 128 $\times$ 64 p\'ixeles.
+
+\subsection{Motor (\mono{drv\_stepper})}
+TIM2 cuenta a 1 MHz y cada periodo es un paso. En PWM modo 2 la salida est\'a baja mientras CNT $<$ CCR3 y alta despu\'es; con CCR3 = ARR + 1 $-$ 4 el pulso de STEP dura los \'ultimos 4 \textmu s y termina justo en el desborde. Cuando la ISR para el timer tras el \'ultimo paso, el siguiente pulso a\'un no ha empezado: en modo 1 se colar\'ia medio pulso de m\'as. ARR y CCR3 tienen precarga, as\'i que lo que escribe la ISR del paso $n$ se aplica en el $n+1$ sin cortar el pulso en curso. La velocidad del paso $k$ de $N$ es $\min(v_0 + a \cdot \min(k, N-k),\ v_{\max})$: una rampa trapezoidal sim\'etrica de 150 pasos (\mono{DRV\_Stepper\_RateFor()}, funci\'on pura probada en T02).
+
+\subsection{Ultrasonido (\mono{drv\_ultrasonic})}
+En cada periodo de 60 ms, el canal 2 de TIM3 saca un TRIG de 10 \textmu s (PWM modo 1 con CCR2 = 10) sin intervenci\'on de la CPU. El canal 1 captura ambos flancos de ECHO con un filtro digital de 8 muestras; la ISR distingue subida y bajada leyendo el pin. Al desbordar, publica $t = \textit{bajada} - \textit{subida}$ o ``sin eco''. El eco m\'as largo (38 ms) cabe en el periodo y 60\,000 cuentas caben en 16 bits. Distancia: $d = t \cdot 343 / 2000$ mm, unos 0,17 mm por microsegundo.
+
+\subsubsection{Diagramas de flujo de las interrupciones de los timers}
+\begin{center}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[x=1mm,y=1mm]
+% TIM2
+\node[fterm] (t0) at (0,0) {\mono{TIM2\_IRQHandler}};
+\node[fdec] (u) at (0,-14) {\textquestiondown UIF? (fin de un paso)};
+\node[fproc,text width=40mm] (c) at (0,-29) {Borrar UIF; \mono{s\_done++}};
+\node[fdec] (f) at (0,-44) {\textquestiondown\mono{s\_done} $\geq$ \mono{s\_total}?};
+\node[fproc,text width=30mm] (p) at (-19,-62) {Parar TIM2 (STEP ya est\'a bajo); \mono{s\_busy = false}};
+\node[fproc,text width=30mm] (nx) at (19,-62) {Cargar ARR y CCR3 del paso siguiente (rampa); se aplican en el pr\'oximo periodo};
+\node[fterm] (x) at (0,-80) {Salir};
+\draw[fa] (t0) -- (u);
+\draw[fa] (u) -- node[fl,right]{s\'i} (c);
+\draw[fa] (c) -- (f);
+\draw[fa] (f.west) -| node[fl,pos=0.15,above]{s\'i} (p.north);
+\draw[fa] (f.east) -| node[fl,pos=0.15,above]{no} (nx.north);
+\draw[fa] (p.south) |- (x.west);
+\draw[fa] (nx.south) |- (x.east);
+\draw[fa] (u.east) -- node[fl,above,pos=0.3]{no} ++(24,0) |- ($(x.east)+(0,2)$);
+% TIM3
+\begin{scope}[shift={(92,0)}]
+\node[fterm] (s0) at (0,0) {\mono{TIM3\_IRQHandler}};
+\node[fdec] (cc) at (0,-14) {\textquestiondown CC1IF? (flanco de ECHO)};
+\node[fproc,text width=40mm] (rd) at (0,-29) {Leer CCR1 (borra la bandera)};
+\node[fdec] (hi) at (0,-43) {\textquestiondown ECHO en alto?};
+\node[fproc,text width=26mm] (up) at (-19,-58) {Subida = captura};
+\node[fproc,text width=26mm] (dn) at (19,-58) {Si hubo subida: bajada = captura};
+\node[fdec] (uf) at (0,-74) {\textquestiondown UIF? (fin de 60 ms)};
+\node[fdec] (ok) at (0,-90) {\textquestiondown Subida y bajada, con bajada $>$ subida?};
+\node[fproc,text width=26mm] (pub) at (-19,-106) {Publicar ancho = bajada $-$ subida (OK)};
+\node[fproc,text width=26mm] (ne) at (19,-106) {Publicar SIN ECO};
+\node[fproc,text width=40mm] (cl) at (0,-120) {Olvidar los flancos; secuencia + 1};
+\node[fterm] (ex) at (0,-133) {Salir};
+\draw[fa] (s0) -- (cc);
+\draw[fa] (cc) -- node[fl,right]{s\'i} (rd);
+\draw[fa] (rd) -- (hi);
+\draw[fa] (hi.west) -| node[fl,pos=0.15,above]{s\'i} (up.north);
+\draw[fa] (hi.east) -| node[fl,pos=0.15,above]{no} (dn.north);
+\coordinate (mm) at (0,-66);
+\draw[fline] (up.south) |- (mm);
+\draw[fline] (dn.south) |- (mm);
+\draw[fa] (mm) -- (uf);
+\draw[fa] (cc.east) -- node[fl,above,pos=0.3]{no} ++(25,0) |- (uf.east);
+\draw[fa] (uf) -- node[fl,right]{s\'i} (ok);
+\draw[fa] (ok.west) -| node[fl,pos=0.15,above]{s\'i} (pub.north);
+\draw[fa] (ok.east) -| node[fl,pos=0.15,above]{no} (ne.north);
+\draw[fa] (pub.south) |- (cl.west);
+\draw[fa] (ne.south) |- (cl.east);
+\draw[fa] (cl) -- (ex);
+\draw[fa] (uf.west) -- node[fl,above,pos=0.3]{no} ++(-30,0) |- (ex.west);
+\end{scope}
+\end{tikzpicture}}\par
+{\small\color{softgray}Figura~\refstepcounter{fig}\thefig\label{fig:flujo-isr}. Diagramas de flujo de las ISR de TIM2 (motor, izquierda) y TIM3 (ultrasonido, derecha). Ninguna espera ni llama a funciones lentas.}
+\end{center}
+
+\subsection{OLED (\mono{drv\_oled})}
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\node[ini] (pw) at (0,0) {POWER\_WAIT};
+\node[est] (is) at (36,0) {INIT\_SEND};
+\node[est] (iw) at (70,0) {INIT\_WAIT};
+\node[est] (idle) at (104,0) {IDLE};
+\node[est] (pc) at (104,-18) {PAGE\_CMD(\_WAIT)};
+\node[est] (pd) at (60,-18) {PAGE\_DATA(\_WAIT)};
+\node[est] (err) at (18,-18) {ERROR};
+\draw[tr] (pw) -- node[et,above=1pt]{100 ms} (is);
+\draw[tr] (is) -- (iw);
+\draw[tr] (iw) -- node[et,above=1pt]{ok} (idle);
+\draw[tr] (idle) -- node[et,right=1pt]{p\'aginas cambiadas} (pc);
+\draw[tr] (pc) -- node[et,above=1pt]{fin} (pd);
+\draw[tr] (pd.north east) -- node[et,above=1pt,sloped]{no quedan} (idle.south west);
+\draw[tr] (pd) to[bend left=22] node[et,below=1pt]{siguiente p\'agina} (pc);
+\draw[tr] (pd) -- node[et,above=1pt]{error o 50 ms} (err);
+\draw[tr] (iw.south) .. controls +(-4,-8) and +(8,4) .. node[et,pos=0.45,above=1pt]{error} (err.north east);
+\draw[tr] (err.west) -| node[et,pos=0.25,below=1pt]{1 s, reinicia I2C} (pw.south);
+\end{tikzpicture}\par
+{\small\color{softgray}Figura~\refstepcounter{fig}\thefig\label{fig:oled}. Driver de la OLED: una transici\'on por llamada, nunca espera al bus.}
+\end{center}
+La aplicaci\'on dibuja en un framebuffer de 1 KB. El driver compara cada p\'agina (franja de 8 filas) con una copia de lo \'ultimo enviado y solo transmite las que cambiaron: 3 bytes de comando (p\'agina y columna) y 128 de datos, cada uno por interrupci\'on. Una p\'agina tarda unos 3,5 ms a 400 kHz. Si la pantalla no responde, el resto del sistema sigue y se reintenta cada segundo; el registro dice si las l\'ineas tienen las pull-up del m\'odulo, lo que separa un fallo de cableado de uno de la pantalla. El direccionamiento por p\'aginas tambi\'en vale para la SH1106 de 1,3'' cambiando \mono{OLED\_COL\_OFFSET} a 2.
+
+\subsection{Reloj de tiempo real (\mono{drv\_rtc})}
+\begin{itemize}
+  \item \textbf{Arranque sin esperas.} Si el RTC ya cuenta (reinicio en caliente), se reutiliza. Si no, se enciende el LSE y se vuelve; \mono{Update} comprueba LSERDY en cada vuelta. Si en 3 s no arranca, pasa al LSI y lo indica.
+  \item \textbf{Hora v\'alida.} Al ajustar la hora se escribe una firma en el registro de respaldo DR0, que sobrevive a un reset pero no a un corte de alimentaci\'on.
+  \item \textbf{Clave del d\'ia.} \mono{day\_key} = a\~no $\cdot$ 372 + (mes $-$ 1) $\cdot$ 31 + (d\'ia $-$ 1): cambia una vez al d\'ia y basta para no repetir una comida.
+  \item La fecha se lee despu\'es de la hora: desbloquea los registros sombra del RTC.
+\end{itemize}
+
+\subsection{Persistencia (\mono{drv\_store})}
+\begin{center}
+\begin{tikzpicture}[x=1mm,y=1mm]
+\node[ini] (idle) at (0,0) {IDLE};
+\node[est] (er) at (30,0) {ERASE};
+\node[est] (we) at (62,0) {WAIT\_ERASE};
+\node[est] (pr) at (98,0) {PROGRAM};
+\node[est] (wp) at (98,-18) {WAIT\_PROGRAM};
+\node[est] (ve) at (52,-18) {VERIFY};
+\draw[tr] (idle) -- node[et,above=1pt]{Save()} (er);
+\draw[tr] (er) -- node[et,above=1pt]{Erase\_IT} (we);
+\draw[tr] (we) -- node[et,above=1pt]{fin de borrado} (pr);
+\draw[tr] (pr) -- node[et,right=1pt]{Program\_IT} (wp);
+\draw[tr] (wp.east) -- ++(8,0) |- node[et,pos=0.25,right=1pt]{quedan\\palabras} (pr.east);
+\draw[tr] (wp) -- node[et,above=1pt]{\'ultima} (ve);
+\draw[tr] (ve) -| node[et,pos=0.3,below=1pt]{OK o FAILED} (idle);
+\end{tikzpicture}\par
+{\small\color{softgray}Figura~\refstepcounter{fig}\thefig\label{fig:store}. Escritura de la flash. Cualquier error o 100 ms sin respuesta bloquea la flash y deja FAILED.}
+\end{center}
+El c\'odigo corre desde el banco 1 y el bloque est\'a en el banco 2: el L476 lee un banco mientras borra el otro, as\'i que el borrado (unos 22 ms) no congela el programa. Las callbacks de la HAL solo levantan banderas; la siguiente operaci\'on se lanza desde el superloop, porque dentro de la callback la HAL a\'un tiene la flash ocupada. Al final se compara lo escrito con la imagen en RAM.
+
+\subsection{Botones, sonido, display y registro}
+\begin{itemize}
+  \item \textbf{Botones.} Cada uno es una FSM (suelto, rebote al pulsar, pulsado, rebote al soltar) muestreada cada 5 ms con 20 ms de estabilidad. S1 trabaja en modo TAP\_LONG (OK al soltar, atr\'as al mantener 0,8 s); S2 y S3 en modo REPEAT (responden al pulsar y repiten cada 120 ms tras 0,5 s). Los eventos van a una cola de 8.
+  \item \textbf{Zumbador.} Un patr\'on es una lista de duraciones sonido/silencio terminada en 0 que se recorre con el tick.
+  \item \textbf{Display.} Por d\'igito se desplazan 16 bits (segmentos y selecci\'on) a los dos 74HC595 y se da un pulso de latch, en unos 5 \textmu s. Cada flanco lleva 8 \mono{NOP} (unos 100 ns) porque a 80 MHz dos escrituras seguidas en BSRR son m\'as r\'apidas de lo que pide el 74HC595 a 5 V con entradas de 3,3 V.
+  \item \textbf{Registro.} \mono{DRV\_Log\_Printf} formatea una l\'inea de hasta 127 caracteres y la mete entera en una cola de 1 KB, o la descarta y la cuenta. \mono{Update} env\'ia por interrupci\'on el tramo contiguo m\'as largo. El registro nunca frena el comedero.
+\end{itemize}
+
+\subsection{BSP: causa de reinicio y watchdog}
+\mono{BSP\_Init()} copia \mono{RCC\_CSR} y borra sus banderas antes de nada. La causa se decide por prioridad: IWDG, WWDG, software, bajo consumo, encendido (BOR) y pin NRST; el encendido va antes que el pin porque un arranque en fr\'io tambi\'en marca PINRSTF. El IWDG usa el LSI con prescaler 32 (1 kHz) y recarga 999: si el superloop pasa 1 s sin dar una vuelta, el micro se reinicia y el siguiente arranque registra \mono{Ultimo reinicio: WATCHDOG}. Se congela con el n\'ucleo detenido por el depurador (DBGMCU), para que un punto de ruptura no reinicie la placa. Si la espera interna de la HAL al configurarlo venciera, el IWDG ya estar\'ia contando, as\'i que se refresca igual.
+
+% ============================================================
+\section{El c\'odigo: lo m\'as importante y d\'onde est\'a}\label{sec:codigo}
+% ============================================================
+Esta secci\'on muestra el c\'odigo real, no una versi\'on simplificada. Cada fragmento sale del repositorio con su ruta y sus n\'umeros de l\'inea, y lo extrae \mono{generar\_anexos.py}, as\'i que sigue al c\'odigo cuando este cambia. En \textcolor{resalte}{\textbf{rojo}} va lo que explica el recuadro \emph{Qu\'e mirar}, que cita la l\'inea exacta: \linea{97} es la l\'inea 97 del archivo.
+
+\subsection{Mapa del repositorio}
+Todo el proyecto vive en la carpeta \mono{comedero-firmware/}. La estrella (\textcolor{resalte}{$\bigstar$}) marca los archivos que se recorren a continuaci\'on; las l\'ineas incluyen los comentarios.
+
+{\small\input{repo.tex}}
+
+\textbf{Orden de lectura recomendado.} \mono{src/main.c} (el superloop) $\rightarrow$ \mono{src/app/app\_feeder.c} (qu\'e hace el comedero) $\rightarrow$ \mono{src/drv/drv\_stepper.c} y \mono{src/drv/drv\_ultrasonic.c} (c\'omo lo hace el hardware) $\rightarrow$ \mono{src/bsp/bsp.c} (reloj y watchdog) $\rightarrow$ \mono{tests/test\_app.c} (c\'omo se prueba).
+
+\input{codigo.tex}
+
+% ============================================================
+\section{Datos persistentes}
+% ============================================================
+Un solo bloque en la \'ultima p\'agina de la flash (banco 2, p\'agina 255, direcci\'on 0x080FF800, 2 KB):
+
+\begin{longtable}{@{}L{1.6cm}L{1.4cm}L{4.4cm}L{8.5cm}@{}}
+\cabtabla \thd{Desplaz.} & \thd{Bytes} & \thd{Campo} & \thd{Contenido} \\
+\endhead
+0 & 4 & \mono{magic} & firma 0x434F4D31 (``COM1'') \\
+4 & 4 & \mono{size} & bytes de datos: 36 \\
+8 & 4 & \mono{crc} & CRC-32 de los datos (polinomio reflejado 0xEDB88320, como zlib) \\
+12 & 4 & \mono{reserved} & 0xFFFFFFFF \\
+16 & 4 & \mono{version} & versi\'on de la estructura (\mono{SETTINGS\_VERSION} = 1) \\
+20 & 24 & \mono{meals[6]} & por comida: activa, hora, minuto, porciones (1 byte cada uno) \\
+44 & 2 & \mono{level\_full\_mm} & calibraci\'on con la tolva llena \\
+46 & 2 & \mono{level\_empty\_mm} & calibraci\'on con la tolva vac\'ia \\
+48 & 1 & \mono{sound\_on} & sonidos activos \\
+49 & 3 & \mono{reserved} & relleno \\
+\end{longtable}
+
+\begin{itemize}
+  \item \textbf{Escritura}: 52 bytes en 7 dobles palabras de 64 bits, tras borrar la p\'agina; luego se verifica.
+  \item \textbf{Lectura}: firma, tama\~no y CRC deben coincidir y la estructura debe pasar \mono{APP\_Settings\_IsValid()} (versi\'on y rangos). Si no, se usan los valores de f\'abrica (pruebas T23 y T24).
+  \item \textbf{Compatibilidad}: si cambia la estructura se sube \mono{SETTINGS\_VERSION}; un \mono{\_Static\_assert} sobre el tama\~no (36 bytes) obliga a revisarlo.
+  \item \textbf{Desgaste}: la flash del L476 aguanta 10\,000 ciclos por p\'agina; solo se escribe cuando el usuario cambia algo, y varios cambios seguidos se agrupan.
+\end{itemize}
+
+% ============================================================
+\section{Manejo de fallos}
+% ============================================================
+\begin{longtable}{@{}L{3cm}L{3.9cm}L{4.5cm}L{4.5cm}@{}}
+\cabtabla \thd{Fallo} & \thd{Detecci\'on} & \thd{Reacci\'on} & \thd{Indicaci\'on} \\
+\endhead
+OLED ausente o sin alimentaci\'on & NACK o 50 ms sin respuesta & el resto sigue; reintento cada 1 s & registro (estado de las l\'ineas, direcciones) \\
+Sensor sin eco & periodo sin flancos completos & lectura descartada; caduca a los 1,5 s & LED D4 parpadea \\
+Lectura imposible & fuera de [15, 400] mm & se ignora & \\
+Movimiento que no termina & bolsillo sin acabar en 5 s & motor parado, cola vaciada, driver apagado & registro; contador de fallos \\
+Comidas que no caben & suma mayor que la capacidad de la cola & se recortan, no se pierden & registro \\
+Error al escribir la flash & error de la HAL, verificaci\'on o 100 ms & se reintenta; los ajustes siguen en RAM & registro \\
+Ajustes corruptos & firma, tama\~no, CRC o rangos & valores de f\'abrica & registro de arranque \\
+LSE que no arranca & 3 s sin LSERDY & RTC con el LSI & aviso en la pantalla de inicio \\
+Corte de luz & firma de hora ausente en DR0 & no se sirve nada programado & \mono{--.--} y ``Ajusta la hora'' \\
+Cola del registro llena & sin espacio para la l\'inea & la l\'inea se descarta y se cuenta & \mono{DRV\_Log\_Dropped()} \\
+Superloop colgado & 1 s sin refrescar el IWDG & reinicio del micro (medido: 1,01 s) & \mono{Ultimo reinicio: WATCHDOG} \\
+\end{longtable}
+
+% ============================================================
+\section{Verificaci\'on}\label{sec:verificacion}
+% ============================================================
+
+\subsection{Estrategia}
+\begin{enumerate}
+  \item \textbf{Pruebas en el PC.} La capa APP y el antirrebote se compilan con gcc contra dobles de los drivers (\mono{tests/fakes.c}). Cada prueba arranca el sistema como \mono{main()} y lo hace correr milisegundo a milisegundo pulsando los botones como una persona. Los dobles modelan lo necesario: el motor tarda lo que tardar\'ia a 1600 pasos/s, el sensor da una lectura cada 60 ms, la flash vive en RAM y la OLED aborta si un texto se sale.
+  \item \textbf{Sanitizadores y an\'alisis est\'atico.} Las mismas pruebas con AddressSanitizer y UndefinedBehaviorSanitizer, y \mono{gcc -fanalyzer} sobre la capa APP.
+  \item \textbf{Compilaci\'on estricta.} 0 avisos con el juego de avisos de \mono{platformio.ini}: los de \mono{-Wall} y \mono{-Wextra} m\'as sombras de variables, promociones a \mono{double}, formatos, prototipos, aritm\'etica de punteros y alineaci\'on.
+  \item \textbf{Puesta en marcha por partes} en la placa: entornos de prueba para el sensor y la OLED, registro serie, lectura de variables por SWD (OpenOCD), mult\'imetro y fuente con l\'imite de corriente.
+\end{enumerate}
+
+Se usan cuatro m\'etodos de verificaci\'on: \textbf{P}, prueba autom\'atica en el PC; \textbf{M}, prueba manual en la placa; \textbf{A}, an\'alisis (compilaci\'on, medidas, herramientas); \textbf{I}, inspecci\'on del c\'odigo.
+
+\subsection{Matriz de verificaci\'on}
+Cada requisito con los m\'etodos que lo verifican, la evidencia y su estado a 2026-11-26. \emph{Cumple}: toda su evidencia pas\'o. \emph{Parcial}: pasa en el PC o por inspecci\'on, pero falta su prueba en la placa. \emph{Pendiente}: a\'un sin evidencia.
+
+{\small
+\begin{longtable}{@{}L{1.3cm}cccc L{6.1cm}L{4.4cm}@{}}
+\cabtabla \thd{Req.} & \thd{P} & \thd{M} & \thd{A} & \thd{I} & \thd{Evidencia} & \thd{Estado} \\
+\endhead
+RF-01 & \marcax & \marcax & & & T03, T04, T14, T28; MP-10 & Parcial: placa pendiente \\
+RF-02 & \marcax & \marcax & & & T03, T14, T16; MP-10 & Parcial: placa pendiente \\
+RF-03 & \marcax & \marcax & & & T15, T17; MP-12 & Parcial: placa pendiente \\
+RF-04 & \marcax & \marcax & & & T11, T21; MP-09 & Parcial: placa pendiente \\
+RF-05 & \marcax & \marcax & & & T01, T10; MP-08 & \textbf{Cumple} \\
+RF-06 & \marcax & \marcax & & & T06, T07, T08, T22; MP-06, MP-07, MP-13 & Parcial: sensor verificado, calibraci\'on y alarma pendientes \\
+RF-07 & \marcax & \marcax & & & T09; MP-06 & Parcial: placa pendiente \\
+RF-08 & \marcax & \marcax & & & T05, T18, T19, T20, T25, T27; MP-04 & Parcial: placa pendiente \\
+RF-09 & \marcax & \marcax & & & T26; MP-05 & Parcial: placa pendiente \\
+RF-10 & \marcax & \marcax & & & T18, T23, T24; MP-11 & Parcial: placa pendiente \\
+RF-11 & & \marcax & & & MP-01, MP-14; servicios registrados en la placa (2026-11-25) & \textbf{Cumple} \\
+RNF-01 & & \marcax & & \marcax & revisi\'on del c\'odigo; MP-16 & Parcial: inspecci\'on cumple, medida pendiente \\
+RNF-02 & \marcax & & & \marcax & matriz de dependencias; la capa APP compila en el PC & \textbf{Cumple} \\
+RNF-03 & \marcax & & & & T13 & \textbf{Cumple} \\
+RNF-04 & \marcax & \marcax & & \marcax & T02; MP-02; revisi\'on de los drivers & Parcial: medida pendiente \\
+RNF-05 & \marcax & \marcax & & & T09, T12; MP-15 & \textbf{Cumple} \\
+RNF-06 & & \marcax & & \marcax & MP-14: reinicio a los 1,01 s en 3 ciclos; revisi\'on de \mono{bsp.c} & \textbf{Cumple} \\
+RNF-07 & & & \marcax & & \mono{arm-none-eabi-size}: 30,5 KB de flash, 4,3 KB de RAM & \textbf{Cumple} \\
+RNF-08 & \marcax & & \marcax & & 0 avisos; ASan + UBSan; \mono{-fanalyzer} & \textbf{Cumple} \\
+RNF-09 & & & & \marcax & ning\'un puerto ni pin fuera de \mono{bsp\_pins.h} & \textbf{Cumple} \\
+RNF-10 & & & & \marcax & 111 de 111 funciones p\'ublicas documentadas & \textbf{Cumple} \\
+\end{longtable}}
+
+Resumen: 10 requisitos cumplen del todo y 11 tienen evidencia en el PC o por inspecci\'on y esperan su prueba en la placa, casi todas con la tolva montada. Ning\'un requisito falla ni queda sin evidencia.
+
+\subsection{Matriz de cobertura de las pruebas autom\'aticas}
+Qu\'e requisito ejercita cada prueba. La fila \emph{Total} muestra los huecos: RF-11 (registro) no tiene prueba autom\'atica porque el driver real no se compila en el PC; se cubre con MP-01. Los requisitos que no aparecen se verifican por an\'alisis o inspecci\'on (matriz anterior).
+
+\begin{center}
+\small
+\input{cobertura.tex}
+\end{center}
+
+\subsection{Pruebas autom\'aticas}
+\textbf{C\'omo funcionan.} \mono{tests/test\_app.c} compila la capa APP y el antirrebote junto con \mono{tests/fakes.c}, que sustituye a la BSP y a los drivers con un modelo m\'inimo. Cada prueba llama a \mono{boot()}, que inicializa todo en el mismo orden que \mono{main()} (con un tick inicial elegido, por ejemplo 4 s antes del desborde), y a \mono{run\_ms(n)}, que avanza el tick de milisegundo en milisegundo llamando a todas las \mono{Update}. Los botones se pulsan escribiendo su estado simulado; \mono{CHECK(condici\'on)} anota cada fallo con su l\'inea. Se ejecutan con \mono{sh tests/run\_tests.sh [normal | sanitize | analyze | all]}.
+
+\begin{longtable}{@{}L{1.4cm}L{10.7cm}L{3.6cm}@{}}
+\cabtabla \thd{Prueba} & \thd{Comprueba} & \thd{Requisito} \\
+\endhead
+T01 & bolsillos de 533 y 534 micropasos; 6 suman una vuelta & RF-05 \\
+T02 & la rampa sube, se mantiene y baja de forma sim\'etrica & RNF-04 \\
+T03 & una comida se sirve una vez por d\'ia & RF-01, RF-02 \\
+T04 & una comida apagada no sale; dos en el mismo minuto se suman & RF-01 \\
+T05 & pr\'oxima comida, incluida la vuelta de medianoche & RF-08 \\
+T06 & la mediana descarta un eco suelto & RF-06 \\
+T07 & distancia a porcentaje, recortado a 0 y 100 & RF-06 \\
+T08 & alarma de tolva baja con hist\'eresis & RF-06 \\
+T09 & sin eco o fuera de rango, la lectura caduca en 1,5 s & RF-07, RNF-05 \\
+T10 & 3 porciones = 3 bolsillos y el driver se apaga al final & RF-05 \\
+T11 & cola de porciones y su l\'imite & RF-04 \\
+T12 & movimiento que no termina: fallo contado y driver apagado & RNF-05 \\
+T13 & desborde del tick a mitad de un servicio & RNF-03 \\
+T14 & comida programada con el sistema completo, sin repetir en el mismo minuto & RF-01, RF-02 \\
+T15 & sin hora ajustada no se sirve nada programado & RF-03 \\
+T16 & un reinicio en caliente no repite la comida en curso & RF-02 \\
+T17 & ajustar la hora justo a la de una comida la sirve & RF-03 \\
+T18 & editar una comida con los botones y guardarla en flash & RF-08, RF-10 \\
+T19 & la inactividad vuelve al inicio sin guardar & RF-08 \\
+T20 & atr\'as descarta la edici\'on & RF-08 \\
+T21 & dar comida ahora y cancelar a mitad & RF-04 \\
+T22 & calibrar la tolva y rechazar una calibraci\'on imposible & RF-06 \\
+T23 & ajustes corruptos o de otra versi\'on se rechazan & RF-10 \\
+T24 & los ajustes sobreviven a un reinicio & RF-10 \\
+T25 & antirrebote, pulsaci\'on larga sin corta, repetici\'on & RF-08 \\
+T26 & con el sonido apagado las teclas no pitan & RF-09 \\
+T27 & ning\'un texto de ninguna pantalla se sale de la OLED & RF-08 \\
+T28 & comidas que no caben en la cola se recortan & RF-01 \\
+\end{longtable}
+
+\subsection{Pruebas manuales en la placa}
+Se ejecutan con la placa montada y el registro abierto (\mono{pio device monitor}); el estado se anota con la fecha. Las marcadas como pendientes requieren la tolva montada, el analizador o la versi\'on 1.1.0 grabada.
+
+{\small
+\begin{longtable}{@{}L{1.1cm}L{2.5cm}L{4.3cm}L{4.3cm}L{3.4cm}@{}}
+\cabtabla \thd{ID} & \thd{Objetivo} & \thd{Procedimiento} & \thd{Resultado esperado} & \thd{Estado} \\
+\endhead
+MP-01 & Arranque y registro & grabar con \mono{pio run -t upload} y abrir el monitor & versi\'on, causa del reinicio, ``Comedero listo'' y SYSCLK de 80 MHz & \textbf{pasa} (2026-11-26, v1.1.0): ``Comedero v1.1.0'', ``Ultimo reinicio: pin NRST'', 80 MHz \\
+MP-02 & Timers & analizador en PC7 (TRIG) y PB10 (STEP) & TRIG de 10 \textmu s cada 60 ms; periodos de STEP de 2,5 ms a 625 \textmu s & pendiente \\
+MP-03 & OLED & arrancar con la pantalla conectada & pantalla de inicio; registro ``contesta en 0x3C a 400 kHz'' & \textbf{pasa} (2026-11-25) \\
+MP-04 & Botones y men\'u & recorrer el men\'u, editar una comida, mantener S1 & navegaci\'on correcta; S1 largo vuelve atr\'as; S2 y S3 repiten & pendiente \\
+MP-05 & Hora y display & ajustar la hora desde el men\'u & el display muestra HH.MM y el punto late con los segundos & pendiente \\
+MP-06 & HC-SR04 & \mono{prueba\_ultra} con un objeto fijo & sin ecos perdidos; desviaci\'on de pocos mm & \textbf{pasa} (2026-11-23): 300 ecos, 0 perdidos, 2 mm \\
+MP-07 & Calibraci\'on & calibrar con la tolva vac\'ia y llena & 0 \% y 100 \%; calibraci\'on guardada & pendiente (tolva montada) \\
+MP-08 & Vuelta exacta & 3 tandas de 6 porciones con el rotor marcado & la marca vuelve a su sitio; 0 fallos & \textbf{pasa} (2026-11-25), sin comida \\
+MP-09 & Dar comida ahora & men\'u, 3 porciones; en otra tanda, cancelar con S1 largo & 3 bolsillos; al cancelar se termina el bolsillo en curso & pendiente \\
+MP-10 & Comida programada & programar una comida dos minutos despu\'es & se sirve una vez a su hora y no se repite en ese minuto & pendiente \\
+MP-11 & Persistencia & cambiar una comida, esperar 3 s y pulsar reset & la comida se conserva; ``Ajustes le\'idos de la flash'' & pendiente \\
+MP-12 & Corte de luz & desconectar y reconectar el USB & ``--.--'' y aviso de ajustar la hora; no se sirve nada programado & pendiente \\
+MP-13 & Tolva baja & vaciar la tolva calibrada y rellenarla & LED D4 y alarma una vez bajo el 20 \%; se apaga al pasar del 30 \% & pendiente \\
+MP-14 & Watchdog & grabar \mono{prueba\_watchdog} & a los 10 s se cuelga, en unos 1 s se reinicia y el registro dice WATCHDOG & \textbf{pasa} (2026-11-26): 3 ciclos, 1013, 1012 y 1015 ms entre el cuelgue y el arranque \\
+MP-15 & OLED desconectada & funcionar con la pantalla sin conexi\'on & el resto sigue; la OLED se reintenta cada segundo & \textbf{pasa} (2026-11-25), visto en la puesta en marcha \\
+MP-16 & Duraci\'on de una vuelta & analizador en D12 (PA6) & vueltas del orden de 1 ms, lejos del 1 s del IWDG & pendiente \\
+MP-17 & Servicio con comida & servir 10 porciones y pesarlas & sin atascos; ajustar \mono{CFG\_GRAMS\_PER\_PORTION} & pendiente \\
+\end{longtable}}
+
+\subsection{Resultados}
+\begin{longtable}{@{}L{6.2cm}L{3.3cm}L{6.5cm}@{}}
+\cabtabla \thd{Verificaci\'on} & \thd{Fecha} & \thd{Resultado} \\
+\endhead
+Pruebas en el PC (\mono{run\_tests.sh}) & 2026-11-26 & 28 de 28 \\
+Pruebas con ASan + UBSan & 2026-11-26 & 28 de 28, sin errores de memoria ni comportamiento indefinido \\
+\mono{gcc -fanalyzer} & 2026-11-26 & sin hallazgos \\
+Compilaci\'on de los 4 entornos & 2026-11-26 & 0 avisos del proyecto \\
+Documentaci\'on solo con comentarios & 2026-11-26 & binario id\'entico byte a byte al anterior \\
+OLED en la placa & 2026-11-25 & responde en 0x3C a 400 kHz \\
+HC-SR04 en la placa & 2026-11-23 & 300 ecos sin p\'erdidas; desviaci\'on de 2 mm \\
+Motor en la placa (sin comida) & 2026-11-25 & 3 vueltas de 6 porciones; la marca vuelve a su sitio; 0 fallos \\
+Versi\'on y causa de reinicio (MP-01) & 2026-11-26 & registro de arranque correcto con la v1.1.0 \\
+Watchdog (MP-14) & 2026-11-26 & reinicio solo a los 1,01 s del cuelgue, en 3 ciclos seguidos \\
+Flujo con croquetas y gramos por porci\'on & pendiente & ajustar \mono{CFG\_GRAMS\_PER\_PORTION} \\
+Duraci\'on de una vuelta del superloop & pendiente & analizador en D12 \\
+\end{longtable}
+
+\begin{tcolorbox}[aviso]
+{\bfseries\color{cvnavy}Lecci\'on de la puesta en marcha.} El motor zumbaba sin girar. Los contadores le\'idos por SWD mostraron que el firmware hab\'ia emitido los 533 pasos sin fallos, as\'i que el problema estaba fuera del c\'odigo. Hab\'ia tres fallos de montaje: VDD del A4988 a 1,5 V (alimentado a trav\'es de STEP, DIR y EN), una bobina sin continuidad por un Dupont flojo y RESET a medio voltaje, que reiniciaba el traductor. Las notas de la p\'agina~\pageref{pag:conexiones} recogen c\'omo evitarlos.
+\end{tcolorbox}
+
+% ============================================================
+\section{Compilaci\'on, grabaci\'on y depuraci\'on}
+% ============================================================
+\begin{longtable}{@{}L{3.6cm}L{12.4cm}@{}}
+\cabtabla \thd{Elemento} & \thd{Detalle} \\
+\endhead
+Entorno & PlatformIO, plataforma \mono{ststm32}, \emph{framework} \mono{stm32cube} (HAL STM32CubeL4) \\
+Compilador & GNU Arm Embedded 7.2.1 para el micro; gcc 13 en WSL para las pruebas \\
+Grabaci\'on & ST-LINK de la Nucleo (\mono{upload\_protocol = stlink}) \\
+Registro & COM virtual del ST-LINK, 115200 8N1 (\mono{pio device monitor} o YAT) \\
+Depuraci\'on & SWD: puntos de ruptura desde VS Code, o lectura de variables con OpenOCD (direcciones con \mono{arm-none-eabi-nm} del \mono{firmware.elf} actual) \\
+Documentaci\'on & \mono{doxygen Doxyfile} (HTML de la API); \mono{python generar\_anexos.py} y \mono{pdflatex} (este documento) \\
+\end{longtable}
+
+\begin{longtable}{@{}L{3.4cm}L{12.6cm}@{}}
+\cabtabla \thd{Entorno} & \thd{Qu\'e graba} \\
+\endhead
+\mono{nucleo\_l476rg} & el comedero (por defecto) \\
+\mono{prueba\_ultra} & solo el HC-SR04, con estad\'istica por el registro \\
+\mono{prueba\_oled} & solo la OLED: escaneo del bus, direcciones, velocidades e inicializaciones \\
+\mono{prueba\_watchdog} & el comedero, colgado a prop\'osito a los 10 s: comprueba el IWDG \\
+\end{longtable}
+
+\begin{verbatim}
+pio run                         compila
+pio run -t upload               graba
+pio run -e prueba_watchdog -t upload
+pio device monitor              registro
+sh tests/run_tests.sh all       pruebas, sanitizadores y analisis (en WSL)
+\end{verbatim}
+
+% ============================================================
+\section{Par\'ametros de configuraci\'on}
+% ============================================================
+Todos los par\'ametros de la aplicaci\'on est\'an en \mono{app\_config.h}. Esta tabla se genera desde ese archivo. Las relaciones entre ellos se comprueban al compilar con \mono{\_Static\_assert}: por ejemplo, que una comida quepa en la cola, que la calibraci\'on de f\'abrica sea v\'alida o que la hist\'eresis no pase del 100 \%.
+
+{\small\input{config.tex}}
+
+La versi\'on est\'a en \mono{app\_version.h} (\fwversion) y sigue el versionado sem\'antico; los cambios se anotan en \mono{CHANGELOG.md}.
+
+% ============================================================
+\section{Limitaciones y trabajo futuro}
+% ============================================================
+\begin{itemize}
+  \item \textbf{Lazo abierto.} Sin encoder, el sistema no sabe si el rotor gir\'o: un atasco no se detecta. Un encoder o la medida de corriente lo resolver\'ian, junto con una maniobra de desatasco (retroceder unos pasos y volver).
+  \item \textbf{Hora sin respaldo.} Una pila en VBAT (o un RTC externo) conservar\'ia la hora tras un corte de luz.
+  \item \textbf{Montaje.} Una PCB o una placa soldada eliminar\'ia los fallos de los cables Dupont, que causaron casi todos los problemas de la puesta en marcha.
+  \item \textbf{Sensor.} Si el ultrasonido lee mal sobre las croquetas, el VL53L0X (l\'aser, I2C) es el plan B; compartir\'ia I2C1 con la OLED.
+  \item \textbf{Calibraci\'on de porciones.} Falta medir los gramos reales por bolsillo con comida.
+  \item \textbf{Tiempo real estricto.} La versi\'on sobre Zephyr RTOS (otro proyecto) reparte las tareas en hilos con prioridad por plazo y mide el tiempo de respuesta de cada una.
+\end{itemize}
+
+\appendix
+\renewcommand{\thesection}{\Alph{section}}
+
+% ============================================================
+\section{Referencia de la API}\label{anx:api}
+% ============================================================
+Generada desde los comentarios Doxygen de las cabeceras con \mono{generar\_anexos.py}. Recoge todas las funciones p\'ublicas: qu\'e hacen, sus par\'ametros (con direcci\'on), lo que devuelven y, cuando importa, el contexto desde el que se llaman. La misma informaci\'on, navegable y con el c\'odigo fuente enlazado, se obtiene con \mono{doxygen Doxyfile}.
+
+\input{api.tex}
+
+% ============================================================
+\end{document}
